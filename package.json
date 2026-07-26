@@ -229,7 +229,8 @@
     "test:webview": "vitest run test/unit/webview.test.ts",
     "bundle": "node scripts/build.mjs",
     "bundle:production": "node scripts/build.mjs --production",
-    "package": "npm run bundle:production && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run bundle:production",
+    "package": "vsce package --no-dependencies",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run bundle"
   },
   "devDependencies": {
