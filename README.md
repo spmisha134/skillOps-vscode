@@ -2,6 +2,7 @@ SkillOps for VS Code
 ====================
 
 [![Build Status](https://github.com/spmisha134/skillOps-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/spmisha134/skillOps-vscode/actions/workflows/ci.yml?query=branch%3Amaster)
+[![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/spmisha134.skillops?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
 
 SkillOps is a Visual Studio Code extension that creates repository-scoped skills for Codex, Claude Code, and Gemini CLI.
 It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex runs can also be reviewed with local run insights.
@@ -15,6 +16,8 @@ SkillOps also reports Codex sessions that did not invoke a skill. These appear u
 Useful links
 ------------
 
+- [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
+  - Install SkillOps, review release details, and receive updates through Visual Studio Code.
 - [Product requirements](docs/product/PRODUCT_REQUIREMENTS.md)
   - Defines the user workflow, generated skill structure, and out-of-scope product behavior.
 - [Architecture](docs/architecture/ARCHITECTURE.md)
@@ -25,22 +28,23 @@ Useful links
 How to install
 --------------
 
-Build and install SkillOps as a VSIX:
-
-```bash
-npm ci
-npm run package
-```
-
-Then install the generated extension from VS Code:
+Install [SkillOps from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops), or install it directly in Visual Studio Code:
 
 ```text
 Visual Studio Code
 → Extensions
-→ More Actions...
-→ Install from VSIX...
-→ Select skillops-0.1.0.vsix
+→ Search for "SkillOps"
+→ Select SkillOps by spmisha134
+→ Install
 ```
+
+You can also install the extension from the command line:
+
+```bash
+code --install-extension spmisha134.skillops
+```
+
+Visual Studio Code automatically offers updates for Marketplace installations.
 
 How to use
 ----------
@@ -154,7 +158,7 @@ How to develop in Visual Studio Code
 Extension Verification
 ----------------------
 
-Before publishing, install the packaged VSIX in a clean Visual Studio Code profile and verify:
+Before publishing a new version, install the packaged VSIX in a clean Visual Studio Code profile and verify:
 
 ```text
 SkillOps → Codex → Create Skill
@@ -168,7 +172,7 @@ Also verify the Command Palette and Explorer context-menu entries, generated ski
 Release
 -------
 
-The first public release is `0.1.0`.
+SkillOps is published on the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops) with the extension identifier `spmisha134.skillops`.
 Release preparation and clean-profile verification steps are maintained in the [development and release runbook](docs/development/RUNBOOK.md).
 
 License

@@ -21,6 +21,16 @@ npm run package
 
 The VSIX is created at the repository root. Production bundling excludes source maps; `.vscodeignore` excludes source, tests, fixtures, documentation, development configuration, and local data.
 
+End users should install the published extension from the
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
+or run:
+
+```bash
+code --install-extension spmisha134.skillops
+```
+
+The local VSIX installation below is for clean-profile verification before a new version is published.
+
 ## Manual clean-profile verification
 
 1. Create a disposable VS Code profile.
@@ -32,5 +42,9 @@ The VSIX is created at the repository root. Production bundling excludes source 
 7. Point `skillops.insights.codexHome` to synthetic sessions.
 8. Verify skill runs, `No skill`, malformed lines, empty state, warnings, refresh, light/dark/high-contrast themes, resizing, and keyboard navigation.
 9. Inspect the VSIX contents and confirm no sessions, credentials, test fixtures, or source maps are included.
+
+## Post-publication verification
+
+After an authorized release, confirm that the Marketplace page lists the expected version and that a clean Visual Studio Code profile can install `spmisha134.skillops`. Repeat the four primary command checks against the Marketplace build.
 
 Do not publish, tag, or push a release without explicit authorization.
