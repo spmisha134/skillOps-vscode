@@ -1,0 +1,253 @@
+{
+  "name": "skillops",
+  "displayName": "SkillOps",
+  "description": "Create repository-scoped AI skills and inspect local Codex run usage.",
+  "version": "0.1.0",
+  "publisher": "spmisha134",
+  "icon": "media/skillops.png",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spmisha134/skillOps-vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/spmisha134/skillOps-vscode/issues"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "codex",
+    "claude",
+    "gemini",
+    "skills",
+    "analytics"
+  ],
+  "activationEvents": [
+    "onView:skillops.sidebar"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "skillops.createCodexSkill",
+        "title": "Create Skill",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.createClaudeSkill",
+        "title": "Create Skill",
+        "category": "SkillOps: Claude",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.createGeminiSkill",
+        "title": "Create Skill",
+        "category": "SkillOps: Gemini",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.showRunInsights",
+        "title": "Show Run Insights",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      }
+    ],
+    "submenus": [
+      {
+        "id": "skillops.explorer",
+        "label": "SkillOps"
+      },
+      {
+        "id": "skillops.explorer.codex",
+        "label": "Codex"
+      },
+      {
+        "id": "skillops.explorer.claude",
+        "label": "Claude"
+      },
+      {
+        "id": "skillops.explorer.gemini",
+        "label": "Gemini"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "skillops",
+          "title": "SkillOps",
+          "icon": "media/skillops-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "skillops": [
+        {
+          "id": "skillops.sidebar",
+          "name": "SkillOps",
+          "contextualTitle": "SkillOps"
+        }
+      ]
+    },
+    "menus": {
+      "explorer/context": [
+        {
+          "submenu": "skillops.explorer",
+          "when": "explorerResourceIsFolder",
+          "group": "skillops"
+        }
+      ],
+      "skillops.explorer": [
+        {
+          "submenu": "skillops.explorer.codex",
+          "group": "platform@1"
+        },
+        {
+          "submenu": "skillops.explorer.claude",
+          "group": "platform@2"
+        },
+        {
+          "submenu": "skillops.explorer.gemini",
+          "group": "platform@3"
+        }
+      ],
+      "skillops.explorer.codex": [
+        {
+          "command": "skillops.createCodexSkill",
+          "group": "actions@1"
+        },
+        {
+          "command": "skillops.showRunInsights",
+          "group": "actions@2"
+        }
+      ],
+      "skillops.explorer.claude": [
+        {
+          "command": "skillops.createClaudeSkill",
+          "group": "actions@1"
+        }
+      ],
+      "skillops.explorer.gemini": [
+        {
+          "command": "skillops.createGeminiSkill",
+          "group": "actions@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "SkillOps",
+      "properties": {
+        "skillops.insights.codexHome": {
+          "type": "string",
+          "default": "~/.codex",
+          "description": "Local Codex home containing the sessions directory."
+        },
+        "skillops.insights.maxSessionsToScan": {
+          "type": "integer",
+          "default": 200,
+          "minimum": 1,
+          "description": "Maximum recent Codex JSONL sessions to inspect."
+        },
+        "skillops.insights.autoRefreshEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Refresh an open Run Insights view automatically. Disabled by default to keep the displayed report stable."
+        },
+        "skillops.insights.refreshIntervalSeconds": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 5,
+          "description": "Run Insights refresh interval."
+        },
+        "skillops.insights.completedRunQuietPeriodSeconds": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 0,
+          "description": "Quiet period used to recognize a completed run."
+        },
+        "skillops.insights.fallbackCompletedRunQuietPeriodSeconds": {
+          "type": "integer",
+          "default": 120,
+          "minimum": 0,
+          "description": "Fallback quiet period used to recognize a completed run."
+        },
+        "skillops.insights.largeOutputWarningBytes": {
+          "type": "integer",
+          "default": 50000,
+          "minimum": 1,
+          "description": "Session size that triggers a large-session warning."
+        },
+        "skillops.insights.highOutputWarningBytes": {
+          "type": "integer",
+          "default": 250000,
+          "minimum": 1,
+          "description": "Session size that triggers a very-large-session warning."
+        },
+        "skillops.insights.manySearchesThreshold": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "description": "Search count that triggers a repository-activity warning."
+        },
+        "skillops.insights.showStatusBarWidget": {
+          "type": "boolean",
+          "default": true,
+          "description": "Reserved for future status presentation; no VS Code status item is currently shown."
+        },
+        "skillops.insights.enableSuggestions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show improvement suggestions with run warnings."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "clean": "rimraf dist coverage .vscode-test",
+    "format": "prettier --write \"{src,test}/**/*.{ts,js,css,html}\" \"scripts/**/*.mjs\" \"*.{json,js,ts,mts}\" \"docs/**/*.md\" \"*.md\"",
+    "format:check": "prettier --check \"{src,test}/**/*.{ts,js,css,html}\" \"scripts/**/*.mjs\" \"*.{json,js,ts,mts}\" \"docs/**/*.md\" \"*.md\"",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:webview": "vitest run test/unit/webview.test.ts",
+    "bundle": "node scripts/build.mjs",
+    "bundle:production": "node scripts/build.mjs --production",
+    "package": "npm run bundle:production && vsce package --no-dependencies",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run bundle"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^28.0.3",
+    "@types/node": "^22.10.5",
+    "@types/vscode": "^1.96.0",
+    "@typescript-eslint/eslint-plugin": "^8.20.0",
+    "@typescript-eslint/parser": "^8.20.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.2",
+    "eslint": "^8.57.1",
+    "jsdom": "^25.0.1",
+    "prettier": "^3.4.2",
+    "rimraf": "^6.0.1",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "lit": "^3.3.3"
+  }
+}

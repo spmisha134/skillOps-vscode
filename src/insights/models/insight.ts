@@ -1,0 +1,25 @@
+import type { SessionFile } from './session';
+import type { TokenUsage } from './tokenUsage';
+
+export interface EfficiencySummary {
+  readonly outputInputRatio?: number;
+  readonly cachedInputPercent?: number;
+  readonly reasoningOutputPercent?: number;
+  readonly searchCount: number;
+  readonly warnings: readonly string[];
+}
+
+export interface RunInsight extends SessionFile {
+  readonly matchedSkillName?: string;
+  readonly matchedSkillNames: readonly string[];
+  readonly recordedSkillNames: readonly string[];
+  readonly invocationCommand?: string;
+  readonly tokenUsage?: TokenUsage;
+  readonly efficiencySummary: EfficiencySummary;
+  readonly warnings: readonly string[];
+}
+
+export interface InsightsReport {
+  readonly insights: readonly RunInsight[];
+  readonly warnings: readonly string[];
+}

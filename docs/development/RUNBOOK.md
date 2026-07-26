@@ -1,0 +1,36 @@
+# Development and Release Runbook
+
+## Prerequisites
+
+- Node.js 20 or newer
+- npm
+- VS Code 1.96 or newer
+
+## Checks
+
+```bash
+npm ci
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run test:webview
+npm run bundle
+npm run package
+```
+
+The VSIX is created at the repository root. Production bundling excludes source maps; `.vscodeignore` excludes source, tests, fixtures, documentation, development configuration, and local data.
+
+## Manual clean-profile verification
+
+1. Create a disposable VS Code profile.
+2. Install the generated VSIX with **Extensions: Install from VSIX...**.
+3. Open a disposable multi-root workspace.
+4. Verify all four Command Palette commands and Explorer menu entries.
+5. Create Codex, Claude, and Gemini skills and compare their contents with the fixtures.
+6. Confirm duplicate creation is rejected and cancellation writes nothing.
+7. Point `skillops.insights.codexHome` to synthetic sessions.
+8. Verify skill runs, `No skill`, malformed lines, empty state, warnings, refresh, light/dark/high-contrast themes, resizing, and keyboard navigation.
+9. Inspect the VSIX contents and confirm no sessions, credentials, test fixtures, or source maps are included.
+
+Do not publish, tag, or push a release without explicit authorization.

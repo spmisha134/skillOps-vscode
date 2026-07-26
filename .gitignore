@@ -1,0 +1,77 @@
+.DS_Store
+Thumbs.db
+
+# Local IDE and editor state
+.idea/
+.run/
+.history/
+.vscode/settings.json
+*.iml
+*.code-workspace
+*.swp
+*.swo
+*~
+
+# Dependencies, build output, and generated artifacts
+node_modules/
+dist/
+build/
+out/
+target/
+coverage/
+.nyc_output/
+.vscode-test/
+test-results/
+playwright-report/
+*.vsix
+*.tgz
+*.tsbuildinfo
+*.map
+
+# Local agent, assistant, and generated skill state
+.agents/
+.claude/
+.codex/
+.gemini/
+.agentinsight-data/
+docs/specs/
+
+# Local environment, credentials, and signing material
+.env
+.env.*
+!.env.example
+*.env
+.npmrc
+*.local
+local.properties
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Session data and local databases
+*.jsonl
+!test/fixtures/**/*.jsonl
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Logs, diagnostics, caches, and temporary files
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+.cache/
+.tmp/
+tmp/
+temp/

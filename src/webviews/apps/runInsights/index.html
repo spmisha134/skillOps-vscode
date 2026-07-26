@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src {{CSP_SOURCE}}; style-src {{CSP_SOURCE}}; script-src 'nonce-{{NONCE}}';"
+    />
+    <title>SkillOps Run Insights</title>
+    <link rel="stylesheet" href="{{STYLESHEET_URI}}" />
+  </head>
+  <body>
+    <header class="page-header">
+      <div class="page-header__identity">
+        <span class="brand-icon" aria-hidden="true">
+          <img class="brand-icon__light" src="{{ICON_URI}}" width="40" height="40" alt="" />
+          <img class="brand-icon__dark" src="{{DARK_ICON_URI}}" width="40" height="40" alt="" />
+        </span>
+        <div>
+          <p class="eyebrow">SkillOps · Local analytics</p>
+          <h1>Codex Run Insights</h1>
+          <p class="page-header__description">Private, workspace-focused session analytics.</p>
+        </div>
+      </div>
+      <button id="refresh" class="button button--primary" type="button">Refresh</button>
+    </header>
+    <skillops-run-insights id="app" aria-live="polite"></skillops-run-insights>
+    <script nonce="{{NONCE}}" src="{{SCRIPT_URI}}"></script>
+  </body>
+</html>
