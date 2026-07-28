@@ -1,0 +1,169 @@
+import { promises as fs } from 'node:fs';
+import { belongsToProject } from './analysis/projectSessionMatcher';
+import { invocationCommand, matchSkills, recordedSkillNames } from './analysis/skillUsageMatcher';
+import {
+  claudeActivity,
+  claudeBelongsToProject,
+  claudeSkillData,
+  claudeSubagentFiles,
+  extractClaudeUsage,
+  scanClaudeSessions,
+} from './claude/claudeInsights';
+import type { InsightsPlatform } from './platform';
+import {
+  extractGeminiUsage,
+  geminiActivity,
+  geminiSkillData,
+  scanGeminiSessions,
+} from './gemini/geminiInsights';
+import type { RawEvent } from './models/codexEvent';
+import type { EfficiencySummary } from './models/insight';
+import type { SessionFile } from './models/session';
+import type { InsightsSettings } from './models/settings';
+import type { TokenUsage } from './models/tokenUsage';
+import { parseJsonl } from './parser/jsonlParser';
+import { scanSessions } from './session/codexSessionScanner';
+import { extractTokenUsage } from './usage/tokenUsageExtractor';
+
+export interface ScannedSession extends SessionFile {
+  readonly projectRoot?: string;
+}
+
+export interface ParsedSession {
+  readonly events: readonly RawEvent[];
+  readonly warnings: readonly string[];
+}
+
+export interface SkillData {
+  readonly recorded: readonly string[];
+  readonly matched: readonly string[];
+  readonly command?: string;
+}
+
+export interface Activity {
+  readonly toolCallCount: number;
+  readonly searchCount: number;
+}
+
+export interface PlatformAdapter {
+  scanSessions(
+    settings: InsightsSettings,
+  ): Promise<{ files: readonly ScannedSession[]; warnings: readonly string[] }>;
+  parseSession(
+    session: ScannedSession,
+  ): Promise<{ session: ScannedSession; parsed: ParsedSession }>;
+  belongsToProject(
+    session: ScannedSession,
+    events: readonly RawEvent[],
+    projectRoot: string,
+  ): boolean;
+  extractUsage(events: readonly RawEvent[]): TokenUsage | undefined;
+  skillData(events: readonly RawEvent[], skills: readonly string[]): SkillData;
+  activity(events: readonly RawEvent[]): Activity | undefined;
+  adjustEfficiency(tokenUsage: TokenUsage | undefined): Partial<EfficiencySummary> | undefined;
+}
+
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : 'unknown error';
+
+const readAndParse = async <T extends ScannedSession>(
+  session: T,
+): Promise<{ session: T; parsed: ParsedSession }> => {
+  try {
+    return { session, parsed: parseJsonl(await fs.readFile(session.path, 'utf8')) };
+  } catch (error) {
+    return {
+      session,
+      parsed: {
+        events: [],
+        warnings: [`Could not read JSONL file ${session.path}: ${errorMessage(error)}`],
+      },
+    };
+  }
+};
+
+const readAndParseClaudeSession = async <T extends ScannedSession>(
+  session: T,
+): Promise<{ session: T; parsed: ParsedSession }> => {
+  const subagents = await claudeSubagentFiles(session.path);
+  const results = await Promise.all(
+    [session.path, ...subagents].map(async (file) => {
+      try {
+        return {
+          file,
+          parsed: parseJsonl(await fs.readFile(file, 'utf8')),
+          size: (await fs.stat(file)).size,
+        };
+      } catch (error) {
+        return {
+          file,
+          parsed: {
+            events: [],
+            warnings: [`Could not read JSONL file ${file}: ${errorMessage(error)}`],
+          },
+          size: 0,
+        };
+      }
+    }),
+  );
+  return {
+    session: { ...session, sizeBytes: results.reduce((total, result) => total + result.size, 0) },
+    parsed: {
+      events: results.flatMap(({ parsed }) => parsed.events),
+      warnings: results.flatMap(({ parsed }) => parsed.warnings),
+    },
+  };
+};
+
+const codexAdapter: PlatformAdapter = {
+  scanSessions,
+  parseSession: readAndParse,
+  belongsToProject: (_session, events, projectRoot) =>
+    belongsToProject(events, projectRoot) !== false,
+  extractUsage: extractTokenUsage,
+  skillData: (events, skills) => ({
+    recorded: recordedSkillNames(events),
+    matched: matchSkills(events, skills),
+    command: invocationCommand(events),
+  }),
+  activity: () => undefined,
+  adjustEfficiency: () => undefined,
+};
+
+const claudeAdapter: PlatformAdapter = {
+  scanSessions: scanClaudeSessions,
+  parseSession: readAndParseClaudeSession,
+  belongsToProject: (_session, events, projectRoot) =>
+    claudeBelongsToProject(events, projectRoot) === true,
+  extractUsage: extractClaudeUsage,
+  skillData: claudeSkillData,
+  activity: claudeActivity,
+  adjustEfficiency: (tokenUsage) => {
+    const effectiveInput =
+      (tokenUsage?.inputTokens ?? 0) +
+      (tokenUsage?.cachedInputTokens ?? 0) +
+      (tokenUsage?.cacheCreationInputTokens ?? 0);
+    if (!effectiveInput) return undefined;
+    return {
+      outputInputRatio: (tokenUsage?.outputTokens ?? 0) / effectiveInput,
+      cachedInputPercent: ((tokenUsage?.cachedInputTokens ?? 0) / effectiveInput) * 100,
+      reasoningOutputPercent: undefined,
+    };
+  },
+};
+
+const geminiAdapter: PlatformAdapter = {
+  scanSessions: scanGeminiSessions,
+  parseSession: readAndParse,
+  belongsToProject: (session, _events, projectRoot) => session.projectRoot === projectRoot,
+  extractUsage: extractGeminiUsage,
+  skillData: geminiSkillData,
+  activity: geminiActivity,
+  adjustEfficiency: () => undefined,
+};
+
+export const PLATFORM_ADAPTERS: Readonly<Record<InsightsPlatform, PlatformAdapter>> = {
+  codex: codexAdapter,
+  claude: claudeAdapter,
+  gemini: geminiAdapter,
+};

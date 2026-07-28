@@ -129,6 +129,14 @@ body.vscode-high-contrast .brand-icon__dark {
   display: block !important;
 }
 
+body.vscode-high-contrast-light .brand-icon__light {
+  display: block;
+}
+
+body.vscode-high-contrast-light .brand-icon__dark {
+  display: none !important;
+}
+
 .page-header__description {
   margin: 0.4rem 0 0;
   color: var(--vscode-descriptionForeground);
@@ -591,9 +599,47 @@ body.vscode-high-contrast .brand-icon__dark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .spinner {
     animation: none;
   }
+}
+
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --gl-surface: var(--vscode-editor-background);
+  --gl-surface-raised: var(--vscode-editor-background);
+  --gl-surface-hover: var(--vscode-list-hoverBackground);
+  --gl-border: var(--vscode-contrastBorder, var(--vscode-foreground));
+  --gl-shadow-raised: none;
+}
+
+body.vscode-high-contrast .page-header,
+body.vscode-high-contrast-light .page-header {
+  background: var(--vscode-editor-background);
+  backdrop-filter: none;
+}
+
+body.vscode-high-contrast .button,
+body.vscode-high-contrast-light .button,
+body.vscode-high-contrast .skill-badge,
+body.vscode-high-contrast-light .skill-badge,
+body.vscode-high-contrast .metric,
+body.vscode-high-contrast-light .metric {
+  border-color: var(--vscode-contrastBorder, var(--vscode-foreground));
+}
+
+body.vscode-high-contrast .overview,
+body.vscode-high-contrast-light .overview,
+body.vscode-high-contrast .overview__stats div,
+body.vscode-high-contrast-light .overview__stats div,
+body.vscode-high-contrast .metric-section,
+body.vscode-high-contrast-light .metric-section,
+body.vscode-high-contrast .metric,
+body.vscode-high-contrast-light .metric,
+body.vscode-high-contrast .state-card__illustration span,
+body.vscode-high-contrast-light .state-card__illustration span {
+  background: var(--vscode-editor-background);
 }
 
 @media (max-width: 760px) {

@@ -1,67 +1,56 @@
-import { promises as fs } from 'node:fs';
 import { calculateEfficiency } from './analysis/efficiencyCalculator';
-import { belongsToProject } from './analysis/projectSessionMatcher';
-import { invocationCommand, matchSkills, recordedSkillNames } from './analysis/skillUsageMatcher';
+import { invocationCommand } from './analysis/skillUsageMatcher';
 import type { InsightsReport, RunInsight } from './models/insight';
 import type { InsightsSettings } from './models/settings';
-import { parseJsonl } from './parser/jsonlParser';
-import { scanSessions } from './session/codexSessionScanner';
 import { discoverSkills } from './session/skillCatalog';
 import { normalizeSettings } from './settings/insightsSettings';
-import { extractTokenUsage } from './usage/tokenUsageExtractor';
-
-const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : 'unknown error';
-
-const parseSession = async (session: {
-  readonly path: string;
-  readonly fileName: string;
-  readonly lastModifiedMs: number;
-  readonly sizeBytes: number;
-}) => {
-  try {
-    return { session, parsed: parseJsonl(await fs.readFile(session.path, 'utf8')) };
-  } catch (error) {
-    return {
-      session,
-      parsed: {
-        events: [],
-        warnings: [`Could not read JSONL file ${session.path}: ${errorMessage(error)}`],
-      },
-    };
-  }
-};
+import { PLATFORM_ADAPTERS } from './platformAdapters';
+import type { InsightsPlatform } from './platform';
+import { PLATFORM_NAMES } from './platform';
 
 export const buildInsightsReport = async (
   projectRoot: string,
   rawSettings: InsightsSettings,
+  platform: InsightsPlatform = 'codex',
 ): Promise<InsightsReport> => {
   const settings = normalizeSettings(rawSettings);
+  const adapter = PLATFORM_ADAPTERS[platform];
   const [scan, skillDiscovery] = await Promise.all([
-    scanSessions(settings),
-    discoverSkills(projectRoot),
+    adapter.scanSessions(settings),
+    discoverSkills(projectRoot, platform),
   ]);
-  const parsedSessions = await Promise.all(scan.files.map(parseSession));
-  const projectSessions = parsedSessions.filter(
-    ({ parsed }) => belongsToProject(parsed.events, projectRoot) !== false,
-  );
+  const parsedSessions = await Promise.all(scan.files.map((file) => adapter.parseSession(file)));
+  const projectSessions = parsedSessions
+    .filter(({ session, parsed }) => adapter.belongsToProject(session, parsed.events, projectRoot))
+    .sort(
+      (left, right) =>
+        right.session.lastModifiedMs - left.session.lastModifiedMs ||
+        left.session.fileName.localeCompare(right.session.fileName),
+    );
 
   const insights: RunInsight[] = projectSessions.map(({ session, parsed }) => {
-    const tokenUsage = extractTokenUsage(parsed.events);
-    const matchedSkillNames = matchSkills(parsed.events, skillDiscovery.skills);
-    const recorded = recordedSkillNames(parsed.events);
-    const efficiencySummary = calculateEfficiency(
+    const tokenUsage = adapter.extractUsage(parsed.events);
+    const providerSkillData = adapter.skillData(parsed.events, skillDiscovery.skills);
+    const matchedSkillNames = providerSkillData.matched;
+    const recorded = providerSkillData.recorded;
+    const baseEfficiency = calculateEfficiency(
       parsed.events,
       tokenUsage,
       session.sizeBytes,
       settings,
     );
+    const activity = adapter.activity(parsed.events);
+    const efficiencySummary = {
+      ...baseEfficiency,
+      ...(activity ?? {}),
+      ...(adapter.adjustEfficiency(tokenUsage) ?? {}),
+    };
     return {
       ...session,
       matchedSkillName: matchedSkillNames[0],
       matchedSkillNames,
       recordedSkillNames: recorded.length ? recorded : matchedSkillNames,
-      invocationCommand: invocationCommand(parsed.events),
+      invocationCommand: providerSkillData.command ?? invocationCommand(parsed.events),
       tokenUsage,
       efficiencySummary,
       warnings: [...parsed.warnings, ...efficiencySummary.warnings],
@@ -71,5 +60,6 @@ export const buildInsightsReport = async (
   return {
     insights,
     warnings: [...scan.warnings, ...parsedSessions.flatMap(({ parsed }) => parsed.warnings)],
+    platformName: PLATFORM_NAMES[platform],
   };
 };

@@ -21,7 +21,21 @@ export class Container implements Disposable {
       new CreateSkillCommand(Commands.CreateCodexSkill, 'codex', skillCreationWebview).register(),
       new CreateSkillCommand(Commands.CreateClaudeSkill, 'claude', skillCreationWebview).register(),
       new CreateSkillCommand(Commands.CreateGeminiSkill, 'gemini', skillCreationWebview).register(),
-      new ShowRunInsightsCommand(runInsightsWebview).register(),
+      new ShowRunInsightsCommand(
+        Commands.ShowCodexRunInsights,
+        'codex',
+        runInsightsWebview,
+      ).register(),
+      new ShowRunInsightsCommand(
+        Commands.ShowClaudeRunInsights,
+        'claude',
+        runInsightsWebview,
+      ).register(),
+      new ShowRunInsightsCommand(
+        Commands.ShowGeminiRunInsights,
+        'gemini',
+        runInsightsWebview,
+      ).register(),
     ];
   }
 

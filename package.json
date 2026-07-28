@@ -1,8 +1,8 @@
 {
   "name": "skillops",
   "displayName": "SkillOps",
-  "description": "Create repository-scoped AI skills and inspect local Codex run usage.",
-  "version": "0.1.0",
+  "description": "Create repository-scoped AI skills and inspect local Codex, Claude, and Gemini run usage.",
+  "version": "0.2.0",
   "publisher": "spmisha134",
   "icon": "media/skillops.png",
   "license": "Apache-2.0",
@@ -64,6 +64,24 @@
         "command": "skillops.showRunInsights",
         "title": "Show Run Insights",
         "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.showClaudeRunInsights",
+        "title": "Show Run Insights",
+        "category": "SkillOps: Claude",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.showGeminiRunInsights",
+        "title": "Show Run Insights",
+        "category": "SkillOps: Gemini",
         "icon": {
           "light": "media/skillops.png",
           "dark": "media/skillops-dark.png"
@@ -142,12 +160,20 @@
         {
           "command": "skillops.createClaudeSkill",
           "group": "actions@1"
+        },
+        {
+          "command": "skillops.showClaudeRunInsights",
+          "group": "actions@2"
         }
       ],
       "skillops.explorer.gemini": [
         {
           "command": "skillops.createGeminiSkill",
           "group": "actions@1"
+        },
+        {
+          "command": "skillops.showGeminiRunInsights",
+          "group": "actions@2"
         }
       ]
     },
@@ -158,6 +184,16 @@
           "type": "string",
           "default": "~/.codex",
           "description": "Local Codex home containing the sessions directory."
+        },
+        "skillops.insights.claudeHome": {
+          "type": "string",
+          "default": "~/.claude",
+          "description": "Local Claude home containing the projects directory."
+        },
+        "skillops.insights.geminiHome": {
+          "type": "string",
+          "default": "~/.gemini",
+          "description": "Local Gemini home containing the tmp project cache."
         },
         "skillops.insights.maxSessionsToScan": {
           "type": "integer",

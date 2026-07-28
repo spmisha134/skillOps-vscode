@@ -7,6 +7,8 @@ export const readInsightsSettings = (): InsightsSettings => {
   const config = vscode.workspace.getConfiguration(INSIGHTS_CONFIG.section);
   return {
     codexHomePath: config.get(keys.codexHome, defaults.codexHome),
+    claudeHomePath: config.get(keys.claudeHome, defaults.claudeHome),
+    geminiHomePath: config.get(keys.geminiHome, defaults.geminiHome),
     maxSessionsToScan: config.get(keys.maxSessionsToScan, defaults.maxSessionsToScan),
     autoRefreshEnabled: config.get(keys.autoRefreshEnabled, defaults.autoRefreshEnabled),
     refreshIntervalSeconds: config.get(

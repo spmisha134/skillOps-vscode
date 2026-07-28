@@ -2,6 +2,8 @@ export const INSIGHTS_CONFIG = {
   section: 'skillops.insights',
   keys: {
     codexHome: 'codexHome',
+    claudeHome: 'claudeHome',
+    geminiHome: 'geminiHome',
     maxSessionsToScan: 'maxSessionsToScan',
     autoRefreshEnabled: 'autoRefreshEnabled',
     refreshIntervalSeconds: 'refreshIntervalSeconds',
@@ -15,6 +17,8 @@ export const INSIGHTS_CONFIG = {
   },
   defaults: {
     codexHome: '~/.codex',
+    claudeHome: '~/.claude',
+    geminiHome: '~/.gemini',
     maxSessionsToScan: 200,
     autoRefreshEnabled: false,
     refreshIntervalSeconds: 10,
@@ -33,7 +37,12 @@ export const CODEX_PATHS = {
   skills: ['.agents', 'skills'],
   sessionsDirectory: 'sessions',
   jsonlExtension: '.jsonl',
-  rolloutPrefix: 'rollout-',
+} as const;
+
+export const PLATFORM_SKILL_PATHS = {
+  codex: ['.agents', 'skills'],
+  claude: ['.claude', 'skills'],
+  gemini: ['.gemini', 'skills'],
 } as const;
 
 export const CODEX_EVENTS = {
@@ -108,7 +117,7 @@ export const INSIGHTS_MESSAGES = {
     `${INSIGHTS_WARNING_PREFIX.highSearchActivity} detected (${searchCount} searches).`,
   highRateLimit: (usedPercent: number) =>
     `${INSIGHTS_WARNING_PREFIX.highRateLimit} (${usedPercent.toFixed(1)}%).`,
-  noProjectSessions: 'No Codex sessions were found for this project.',
+  noProjectSessions: (platform: string) => `No ${platform} sessions were found for this project.`,
 } as const;
 
 export const INSIGHTS_WEBVIEW = {

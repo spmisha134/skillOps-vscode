@@ -6,6 +6,7 @@ export interface EfficiencySummary {
   readonly cachedInputPercent?: number;
   readonly reasoningOutputPercent?: number;
   readonly searchCount: number;
+  readonly toolCallCount?: number;
   readonly warnings: readonly string[];
 }
 
@@ -22,4 +23,5 @@ export interface RunInsight extends SessionFile {
 export interface InsightsReport {
   readonly insights: readonly RunInsight[];
   readonly warnings: readonly string[];
+  readonly platformName: string;
 }

@@ -19,7 +19,9 @@ src/
     parser/                    partially readable JSONL parsing
     usage/                     token and rate-limit extraction
     analysis/                  project matching, skill matching, efficiency
-    session/                   session discovery and skill catalog
+    session/                   Codex session discovery and skill catalog
+    claude/                    Claude scanning, matching, usage, and activity
+    gemini/                    Gemini scanning, matching, usage, and activity
     settings/                  normalization and VS Code configuration
     insightsService.ts         report construction
   system/                      focused host utilities
@@ -72,7 +74,7 @@ Creation commands select the target workspace before opening one reusable creati
 
 ## Run Insights
 
-The extension host reads the configured Codex home without modifying it. Each domain has one responsibility: `session` discovers inputs, `parser` creates events, `usage` extracts token evidence, `analysis` matches projects and skills and calculates efficiency, and `insightsService.ts` builds the report.
+The extension host reads configured Codex, Claude, and Gemini homes without modifying them. Shared parsing, report models, and webview mapping stay provider-neutral; provider-specific scanning, matching, and usage behavior lives in `claude/`, `gemini/`, or the existing Codex-focused modules. `insightsService.ts` selects and composes the requested provider.
 
 Run Insights has an explicit protocol, registration descriptor, provider, and app. `RunInsightsWebviewProvider` owns only panel lifecycle, asset resolution, refresh scheduling, and typed messaging. It loads packaged HTML, CSS, and JavaScript files from `dist/webview`; no browser application code is embedded in the extension host.
 

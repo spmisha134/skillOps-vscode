@@ -88,13 +88,15 @@ describe('VS Code contribution contracts', () => {
     ]);
     expect(manifest.contributes.menus['skillops.explorer.codex']).toEqual([
       { command: Commands.CreateCodexSkill, group: 'actions@1' },
-      { command: Commands.ShowRunInsights, group: 'actions@2' },
+      { command: Commands.ShowCodexRunInsights, group: 'actions@2' },
     ]);
     expect(manifest.contributes.menus['skillops.explorer.claude']).toEqual([
       { command: Commands.CreateClaudeSkill, group: 'actions@1' },
+      { command: Commands.ShowClaudeRunInsights, group: 'actions@2' },
     ]);
     expect(manifest.contributes.menus['skillops.explorer.gemini']).toEqual([
       { command: Commands.CreateGeminiSkill, group: 'actions@1' },
+      { command: Commands.ShowGeminiRunInsights, group: 'actions@2' },
     ]);
   });
 

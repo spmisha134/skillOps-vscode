@@ -62,6 +62,13 @@ textarea:focus {
   border-color: var(--vscode-focusBorder);
 }
 
+input:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
 small {
   color: var(--vscode-descriptionForeground);
 }
@@ -134,4 +141,28 @@ button:disabled {
   to {
     transform: rotate(360deg);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+body.vscode-high-contrast input[type='text'],
+body.vscode-high-contrast-light input[type='text'],
+body.vscode-high-contrast textarea,
+body.vscode-high-contrast-light textarea,
+body.vscode-high-contrast fieldset,
+body.vscode-high-contrast-light fieldset,
+body.vscode-high-contrast button,
+body.vscode-high-contrast-light button,
+body.vscode-high-contrast .message,
+body.vscode-high-contrast-light .message {
+  border-color: var(--vscode-contrastBorder, var(--vscode-foreground));
+}
+
+body.vscode-high-contrast .message,
+body.vscode-high-contrast-light .message {
+  background: var(--vscode-editor-background);
 }

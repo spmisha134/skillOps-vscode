@@ -10,13 +10,15 @@ import {
 } from '../../src/insights/analysis/skillUsageMatcher';
 import { buildInsightsReport } from '../../src/insights/insightsService';
 import { parseJsonl } from '../../src/insights/parser/jsonlParser';
-import { resolveCodexHome } from '../../src/insights/session/codexSessionScanner';
+import { resolveHomePath } from '../../src/insights/session/codexSessionScanner';
 import { discoverSkills } from '../../src/insights/session/skillCatalog';
 import { normalizeSettings } from '../../src/insights/settings/insightsSettings';
 import { extractTokenUsage } from '../../src/insights/usage/tokenUsageExtractor';
 
 const settings = normalizeSettings({
   codexHomePath: '~/.codex',
+  claudeHomePath: '~/.claude',
+  geminiHomePath: '~/.gemini',
   maxSessionsToScan: 200,
   autoRefreshEnabled: true,
   refreshIntervalSeconds: 10,
@@ -77,7 +79,7 @@ describe('Codex insights parity', () => {
   });
 
   it('resolves tilde paths without assuming a fixed home', () => {
-    expect(resolveCodexHome('~/.codex', '/users/test')).toBe('/users/test/.codex');
+    expect(resolveHomePath('~/.codex', '/users/test')).toBe('/users/test/.codex');
   });
 
   it('treats missing and empty skill directories as normal discovery states', async () => {
@@ -120,6 +122,39 @@ describe('Codex insights parity', () => {
       expect(report.insights).toHaveLength(1);
       expect(report.insights[0]?.matchedSkillNames).toEqual([]);
       expect(report.warnings).toEqual([]);
+    } finally {
+      await Promise.all([
+        fs.rm(projectRoot, { recursive: true, force: true }),
+        fs.rm(codexHome, { recursive: true, force: true }),
+      ]);
+    }
+  });
+
+  it('orders report sessions from newest to oldest regardless of filename priority', async () => {
+    const projectRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'skillops-project-order-'));
+    const codexHome = await fs.mkdtemp(path.join(os.tmpdir(), 'skillops-codex-order-'));
+    try {
+      const sessionsDirectory = path.join(codexHome, 'sessions');
+      await fs.mkdir(sessionsDirectory);
+      const olderRollout = path.join(sessionsDirectory, 'rollout-older.jsonl');
+      const newerSession = path.join(sessionsDirectory, 'newer.jsonl');
+      const event = `${JSON.stringify({
+        type: 'session_meta',
+        payload: { cwd: projectRoot },
+      })}\n`;
+      await Promise.all([fs.writeFile(olderRollout, event), fs.writeFile(newerSession, event)]);
+      await fs.utimes(olderRollout, new Date(1_000), new Date(1_000));
+      await fs.utimes(newerSession, new Date(2_000), new Date(2_000));
+
+      const report = await buildInsightsReport(projectRoot, {
+        ...settings,
+        codexHomePath: codexHome,
+      });
+
+      expect(report.insights.map(({ fileName }) => fileName)).toEqual([
+        'newer.jsonl',
+        'rollout-older.jsonl',
+      ]);
     } finally {
       await Promise.all([
         fs.rm(projectRoot, { recursive: true, force: true }),

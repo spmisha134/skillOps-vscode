@@ -1,5 +1,7 @@
 export interface InsightsSettings {
   readonly codexHomePath: string;
+  readonly claudeHomePath: string;
+  readonly geminiHomePath: string;
   readonly maxSessionsToScan: number;
   readonly autoRefreshEnabled: boolean;
   readonly refreshIntervalSeconds: number;

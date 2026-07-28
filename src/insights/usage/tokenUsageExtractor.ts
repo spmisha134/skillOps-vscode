@@ -1,7 +1,7 @@
 import { CODEX_EVENTS, TOKEN_SCHEMA } from '../constants';
 import type { RawEvent } from '../models/codexEvent';
 import type { TokenUsage } from '../models/tokenUsage';
-import { asObject } from '../parser/jsonlParser';
+import { asNumber, asObject } from '../parser/jsonlParser';
 
 type JsonObject = Record<string, unknown>;
 
@@ -25,18 +25,11 @@ const collectObjectGraph = (
   return collectObjectGraph(nextFrontier, keys, nextVisited);
 };
 
-const numberValue = (value: unknown): number | undefined => {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
-  if (typeof value !== 'string' || !value.trim()) return undefined;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : undefined;
-};
-
 const findNumber = (
   candidates: readonly JsonObject[],
   keys: readonly string[],
 ): number | undefined =>
-  candidates.flatMap((candidate) => keys.map((key) => numberValue(candidate[key]))).find(isDefined);
+  candidates.flatMap((candidate) => keys.map((key) => asNumber(candidate[key]))).find(isDefined);
 
 const findString = (
   candidates: readonly JsonObject[],

@@ -1,18 +1,13 @@
 import { INSIGHTS_MESSAGES, INSIGHTS_WARNING_PREFIX } from '../../insights/constants';
 import type { InsightsReport, RunInsight } from '../../insights/models/insight';
 import type { TokenUsage } from '../../insights/models/tokenUsage';
+import { distinctCaseInsensitive } from '../../system/textUtils';
 import type { MetricViewModel, RunInsightsViewModel } from './protocol';
 
 const NO_SKILL = 'No skill';
 const integer = new Intl.NumberFormat();
 
 export const runViewId = (run: RunInsight): string => `${run.fileName}:${run.lastModifiedMs}`;
-
-const distinctCaseInsensitive = (values: readonly string[]): string[] =>
-  values.filter(
-    (value, index) =>
-      values.findIndex((candidate) => candidate.toLowerCase() === value.toLowerCase()) === index,
-  );
 
 const displayNames = (insight: RunInsight): string[] => {
   const names = distinctCaseInsensitive([
@@ -35,7 +30,9 @@ const tokenMetrics = (usage: TokenUsage | undefined): readonly MetricViewModel[]
         ...optionalMetric('Input', usage.inputTokens, integer.format),
         ...optionalMetric('Output', usage.outputTokens, integer.format),
         ...optionalMetric('Cached', usage.cachedInputTokens, integer.format),
+        ...optionalMetric('Cache creation', usage.cacheCreationInputTokens, integer.format),
         ...optionalMetric('Reasoning', usage.reasoningOutputTokens, integer.format),
+        ...optionalMetric('Tool', usage.toolTokens, integer.format),
         ...optionalMetric(
           'Rate limit',
           usage.rateLimitUsedPercent,
@@ -59,6 +56,7 @@ const efficiencyMetrics = (insight: RunInsight): readonly MetricViewModel[] => [
     (value) => `${value.toFixed(1)}%`,
   ),
   { label: 'Searches', value: String(insight.efficiencySummary.searchCount) },
+  ...optionalMetric('Tool calls', insight.efficiencySummary.toolCallCount, String),
 ];
 
 const improvementAdvice = (warning: string): string => {
@@ -66,14 +64,14 @@ const improvementAdvice = (warning: string): string => {
     warning.startsWith(INSIGHTS_WARNING_PREFIX.veryLargeSession) ||
     warning.startsWith(INSIGHTS_WARNING_PREFIX.largeSession)
   )
-    return 'Start a new Codex session for a separate task and avoid returning unnecessarily large command output.';
+    return 'Start a new session for a separate task and avoid returning unnecessarily large command output.';
   if (warning.startsWith(INSIGHTS_WARNING_PREFIX.highSearchActivity))
-    return 'Narrow the request and point Codex to the relevant files or package when they are known.';
+    return 'Narrow the request and point the agent to the relevant files or package when they are known.';
   if (warning.startsWith(INSIGHTS_WARNING_PREFIX.highRateLimit))
     return 'Wait for the rate-limit window to reset or reduce repeated large-context requests.';
   if (warning.startsWith(INSIGHTS_WARNING_PREFIX.noTokenUsage))
-    return 'Let the Codex turn finish, then reopen Run Insights so its final token event can be read.';
-  return 'Review the session scope and run a smaller, focused Codex task.';
+    return 'Let the turn finish, then reopen Run Insights so its final token event can be read.';
+  return 'Review the session scope and run a smaller, focused task.';
 };
 
 export const toViewModel = (
@@ -81,9 +79,12 @@ export const toViewModel = (
   enableSuggestions = true,
   selectedRunId?: string,
 ): RunInsightsViewModel => ({
+  platformName: report.platformName,
   warnings: report.warnings,
   selectedRunId,
-  emptyMessage: report.insights.length ? undefined : INSIGHTS_MESSAGES.noProjectSessions,
+  emptyMessage: report.insights.length
+    ? undefined
+    : INSIGHTS_MESSAGES.noProjectSessions(report.platformName),
   runs: report.insights.map((run) => ({
     id: runViewId(run),
     skillNames: displayNames(run),

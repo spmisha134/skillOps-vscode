@@ -8,19 +8,24 @@ import type { ExtensionToWebviewMessage, WebviewToExtensionMessage } from './pro
 import { RUN_INSIGHTS_MESSAGE } from './protocol';
 import { runInsightsWebviewDescriptor } from './registration';
 import { toViewModel } from './viewModelMapper';
+import type { InsightsPlatform } from '../../insights/platform';
+import { PLATFORM_NAMES } from '../../insights/platform';
 
 export class RunInsightsWebviewProvider implements Disposable {
   private panel: WebviewPanel | undefined;
   private projectRoot: string | undefined;
+  private platform: InsightsPlatform = 'codex';
   private refreshTimer: NodeJS.Timeout | undefined;
   private panelDisposables: Disposable[] = [];
   private refreshSequence = 0;
 
   constructor(private readonly extensionUri: Uri) {}
 
-  async show(projectRoot: string): Promise<void> {
+  async show(projectRoot: string, platform: InsightsPlatform): Promise<void> {
     this.projectRoot = projectRoot;
+    this.platform = platform;
     if (this.panel != null) {
+      this.panel.title = this.panelTitle();
       this.panel.reveal(runInsightsWebviewDescriptor.column);
       await this.refresh();
       return;
@@ -44,6 +49,7 @@ export class RunInsightsWebviewProvider implements Disposable {
       light: VscodeUri.joinPath(this.extensionUri, ...runInsightsWebviewDescriptor.iconPath.light),
       dark: VscodeUri.joinPath(this.extensionUri, ...runInsightsWebviewDescriptor.iconPath.dark),
     };
+    this.panel.title = this.panelTitle();
     await this.initialize(this.panel);
   }
 
@@ -119,11 +125,15 @@ export class RunInsightsWebviewProvider implements Disposable {
     if (panel == null || projectRoot == null) return;
     const sequence = ++this.refreshSequence;
 
-    await this.post(panel, { type: RUN_INSIGHTS_MESSAGE.loading, requestId: sequence });
+    await this.post(panel, {
+      type: RUN_INSIGHTS_MESSAGE.loading,
+      requestId: sequence,
+      platformName: PLATFORM_NAMES[this.platform],
+    });
     if (!this.isCurrentRefresh(panel, projectRoot, sequence)) return;
     try {
       const settings = readInsightsSettings();
-      const report = await buildInsightsReport(projectRoot, settings);
+      const report = await buildInsightsReport(projectRoot, settings, this.platform);
       if (!this.isCurrentRefresh(panel, projectRoot, sequence)) return;
       await this.post(panel, {
         type: RUN_INSIGHTS_MESSAGE.report,
@@ -135,6 +145,7 @@ export class RunInsightsWebviewProvider implements Disposable {
       await this.post(panel, {
         type: RUN_INSIGHTS_MESSAGE.error,
         requestId: sequence,
+        platformName: PLATFORM_NAMES[this.platform],
         message: `Could not show SkillOps run insights: ${
           ex instanceof Error ? ex.message : String(ex)
         }`,
@@ -150,6 +161,10 @@ export class RunInsightsWebviewProvider implements Disposable {
     return (
       this.panel === panel && this.projectRoot === projectRoot && this.refreshSequence === sequence
     );
+  }
+
+  private panelTitle(): string {
+    return `SkillOps: ${PLATFORM_NAMES[this.platform]} Run Insights`;
   }
 
   private disposePanel(): void {

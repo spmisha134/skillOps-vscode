@@ -13,7 +13,7 @@ export interface SessionScanResult {
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : 'unknown error';
 
-export const resolveCodexHome = (value: string, userHome = os.homedir()): string => {
+export const resolveHomePath = (value: string, userHome = os.homedir()): string => {
   const trimmed = value.trim();
   if (trimmed === '~') return path.resolve(userHome);
   if (trimmed.startsWith('~/')) return path.resolve(userHome, trimmed.slice(2));
@@ -69,13 +69,10 @@ const collectSessionFiles = async (directory: string): Promise<SessionScanResult
 };
 
 const sessionOrder = (left: SessionFile, right: SessionFile): number =>
-  Number(right.fileName.startsWith(CODEX_PATHS.rolloutPrefix)) -
-    Number(left.fileName.startsWith(CODEX_PATHS.rolloutPrefix)) ||
-  right.lastModifiedMs - left.lastModifiedMs ||
-  left.fileName.localeCompare(right.fileName);
+  right.lastModifiedMs - left.lastModifiedMs || left.fileName.localeCompare(right.fileName);
 
 export const scanSessions = async (settings: InsightsSettings): Promise<SessionScanResult> => {
-  const codexHome = resolveCodexHome(settings.codexHomePath);
+  const codexHome = resolveHomePath(settings.codexHomePath);
   try {
     if (!(await fs.stat(codexHome)).isDirectory()) {
       return { files: [], warnings: [`Codex home is not a directory: ${codexHome}`] };

@@ -7,6 +7,7 @@ import type { RunInsightsViewModel } from '../../src/webviews/runInsights/protoc
 import { RUN_INSIGHTS_MESSAGE } from '../../src/webviews/runInsights/protocol';
 
 const report: RunInsightsViewModel = {
+  platformName: 'Codex',
   warnings: ['<img src=x onerror=alert(1)>'],
   runs: [
     {
@@ -52,6 +53,12 @@ describe('Run Insights webview', () => {
     expect(html).not.toContain('<style');
     expect(html).not.toContain('innerHTML');
     expect(html).not.toContain('Loading Codex sessions');
+    const insightsStyles = readFileSync('src/webviews/apps/runInsights/styles.css', 'utf8');
+    const creationStyles = readFileSync('src/webviews/apps/skillCreation/styles.css', 'utf8');
+    expect(insightsStyles).toContain('body.vscode-high-contrast-light');
+    expect(insightsStyles).toContain('--vscode-contrastBorder');
+    expect(creationStyles).toContain('body.vscode-high-contrast-light');
+    expect(creationStyles).toContain('--vscode-contrastBorder');
   });
 
   it('requests initial data and manual refreshes', () => {
@@ -74,7 +81,11 @@ describe('Run Insights webview', () => {
   });
 
   it('renders loading, empty, and error states', async () => {
-    app.handleMessage({ type: RUN_INSIGHTS_MESSAGE.loading, requestId: 1 });
+    app.handleMessage({
+      type: RUN_INSIGHTS_MESSAGE.loading,
+      requestId: 1,
+      platformName: 'Codex',
+    });
     await app.updateComplete;
     expect(root.textContent).toContain('Loading Codex run insights');
     expect(root.getAttribute('aria-busy')).toBe('');
@@ -83,7 +94,7 @@ describe('Run Insights webview', () => {
     app.handleMessage({
       type: RUN_INSIGHTS_MESSAGE.report,
       requestId: 1,
-      value: { warnings: [], runs: [], emptyMessage: 'No sessions.' },
+      value: { platformName: 'Codex', warnings: [], runs: [], emptyMessage: 'No sessions.' },
     });
     await app.updateComplete;
     expect(root.querySelector('.state-card--empty')?.textContent).toContain('No Codex sessions');
@@ -93,6 +104,7 @@ describe('Run Insights webview', () => {
     app.handleMessage({
       type: RUN_INSIGHTS_MESSAGE.error,
       requestId: 1,
+      platformName: 'Codex',
       message: 'Could not load.',
     });
     await app.updateComplete;
@@ -113,8 +125,16 @@ describe('Run Insights webview', () => {
     expect((document.getElementById('refresh') as HTMLButtonElement).disabled).toBe(true);
 
     app.handleMessage({ type: RUN_INSIGHTS_MESSAGE.report, requestId: 3, value: report });
-    app.handleMessage({ type: RUN_INSIGHTS_MESSAGE.loading, requestId: 2 });
-    app.handleMessage({ type: RUN_INSIGHTS_MESSAGE.loading, requestId: 3 });
+    app.handleMessage({
+      type: RUN_INSIGHTS_MESSAGE.loading,
+      requestId: 2,
+      platformName: 'Codex',
+    });
+    app.handleMessage({
+      type: RUN_INSIGHTS_MESSAGE.loading,
+      requestId: 3,
+      platformName: 'Codex',
+    });
     await app.updateComplete;
 
     expect(root.querySelector('.loading-state')).toBeNull();
@@ -124,6 +144,7 @@ describe('Run Insights webview', () => {
 
   it('preserves the selected skill and run across refreshed reports', async () => {
     const refreshed: RunInsightsViewModel = {
+      platformName: 'Codex',
       warnings: [],
       runs: [
         report.runs[0]!,
@@ -161,4 +182,33 @@ describe('Run Insights webview', () => {
     expect(root.querySelectorAll('select')[0]?.value).toBe('reviewing');
     expect(root.querySelectorAll('select')[1]?.value).toBe('2');
   });
+
+  it.each(['Claude', 'Gemini'])(
+    'uses %s labels throughout the insights states',
+    async (platformName) => {
+      app.handleMessage({
+        type: RUN_INSIGHTS_MESSAGE.loading,
+        requestId: 1,
+        platformName,
+      });
+      await app.updateComplete;
+      expect(root.textContent).toContain(`Loading ${platformName} run insights`);
+
+      app.handleMessage({
+        type: RUN_INSIGHTS_MESSAGE.report,
+        requestId: 1,
+        value: { ...report, platformName },
+      });
+      await app.updateComplete;
+      expect(root.textContent).toContain(`${platformName} usage at a glance`);
+
+      app.handleMessage({
+        type: RUN_INSIGHTS_MESSAGE.report,
+        requestId: 2,
+        value: { platformName, warnings: [], runs: [], emptyMessage: 'No sessions.' },
+      });
+      await app.updateComplete;
+      expect(root.textContent).toContain(`No ${platformName} sessions`);
+    },
+  );
 });

@@ -10,6 +10,13 @@ function objectValue(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
+function numberValue(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 export function parseJsonl(content: string): ParseResult {
   const events: RawEvent[] = [];
   const warnings: string[] = [];
@@ -53,4 +60,12 @@ export function parseJsonl(content: string): ParseResult {
 
 export function asObject(value: unknown): Record<string, unknown> | undefined {
   return objectValue(value);
+}
+
+export function asString(value: unknown): string | undefined {
+  return stringValue(value);
+}
+
+export function asNumber(value: unknown): number | undefined {
+  return numberValue(value);
 }

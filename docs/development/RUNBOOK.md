@@ -36,15 +36,21 @@ The local VSIX installation below is for clean-profile verification before a new
 1. Create a disposable VS Code profile.
 2. Install the generated VSIX with **Extensions: Install from VSIX...**.
 3. Open a disposable multi-root workspace.
-4. Verify all four Command Palette commands and Explorer menu entries.
+4. Verify all six Command Palette commands and Explorer menu entries: Create Skill and Show Run
+   Insights for Codex, Claude, and Gemini.
 5. Create Codex, Claude, and Gemini skills and compare their contents with the fixtures.
 6. Confirm duplicate creation is rejected and cancellation writes nothing.
-7. Point `skillops.insights.codexHome` to synthetic sessions.
-8. Verify skill runs, `No skill`, malformed lines, empty state, warnings, refresh, light/dark/high-contrast themes, resizing, and keyboard navigation.
+7. Point `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and
+   `skillops.insights.geminiHome` to representative synthetic sessions.
+8. For each provider, verify skill runs, `No skill`, malformed lines, empty state, warnings, and
+   refresh. Verify light, dark, high-contrast dark, and high-contrast light themes, resizing, and
+   keyboard navigation across both webviews.
 9. Inspect the VSIX contents and confirm no sessions, credentials, test fixtures, or source maps are included.
 
 ## Post-publication verification
 
-After an authorized release, confirm that the Marketplace page lists the expected version and that a clean Visual Studio Code profile can install `spmisha134.skillops`. Repeat the four primary command checks against the Marketplace build.
+After an authorized release, confirm that the Marketplace page lists the expected version and that
+a clean Visual Studio Code profile can install `spmisha134.skillops`. Repeat the six primary command
+checks against the Marketplace build.
 
 Do not publish, tag, or push a release without explicit authorization.

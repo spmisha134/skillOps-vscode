@@ -1,3 +1,4 @@
+import { distinctCaseInsensitive } from '../../system/textUtils';
 import { CODEX_EVENTS } from '../constants';
 import type { RawEvent } from '../models/codexEvent';
 import { asObject } from '../parser/jsonlParser';
@@ -6,12 +7,6 @@ const RECORDED_SKILL_PATTERNS = [
   /<name>\s*([a-z0-9][a-z0-9._-]*)\s*<\/name>/gi,
   /(?:\.agents|agents)\/skills\/([a-z0-9][a-z0-9._-]*)\/SKILL\.md/gi,
 ] as const;
-
-const distinctCaseInsensitive = (values: readonly string[]): string[] =>
-  values.filter(
-    (value, index) =>
-      values.findIndex((candidate) => candidate.toLowerCase() === value.toLowerCase()) === index,
-  );
 
 const containsSkillEnvelope = (rawText: string): boolean =>
   rawText.includes(`"role":"${CODEX_EVENTS.userRole}"`) &&

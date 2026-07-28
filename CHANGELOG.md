@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-07-28
+
+### Added
+
+- Local Claude Code Run Insights with assistant-call deduplication, merged subagent activity, cache-read and cache-creation metrics, and explicit skill attribution.
+- Local Gemini CLI Run Insights with exact `.project_root` matching, response deduplication, thought and tool tokens, structured activity, and `activate_skill` attribution.
+- Configurable Claude and Gemini home directories and platform-specific Run Insights actions.
+
 ### Changed
 
 - Reorganized the extension into top-level commands, skills, insights, system, and webviews domains with explicit container lifecycle composition.

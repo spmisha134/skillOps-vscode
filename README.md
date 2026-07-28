@@ -5,7 +5,7 @@ SkillOps for VS Code
 [![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/spmisha134.skillops?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
 
 SkillOps is a Visual Studio Code extension that creates repository-scoped skills for Codex, Claude Code, and Gemini CLI.
-It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex runs can also be reviewed with local run insights.
+It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights.
 
 SkillOps works locally and does not upload project files, prompts, session logs, credentials, token usage, workspace metadata, or analytics.
 
@@ -74,11 +74,11 @@ The extension creates the selected platform's project skill directory (`.agents/
         openai.yaml
 ```
 
-Review token usage and efficiency after a Codex run:
+Review token usage and efficiency after a run:
 
 ```text
 SkillOps
-→ Codex
+→ Codex, Claude, or Gemini
 → Show Run Insights
 ```
 
@@ -88,9 +88,9 @@ The same platform-grouped actions are available from the Explorer context menu:
 
 All actions are also available from the Command Palette.
 
-Run Insights scans recent Codex JSONL sessions from the configured Codex home and shows token totals, input/output split, cached-token percentage, reasoning-token percentage, repository/search activity, rate-limit status, and session-size warnings. Skill runs are grouped by skill name; ordinary project sessions remain available under `No skill`, with separate timestamped history entries.
+Run Insights scans recent local sessions for the selected platform and shows the token categories and structured activity exposed by that platform. Claude insights deduplicate assistant calls and merge subagent transcripts. Gemini insights use `.project_root` mappings and structured `activate_skill` calls. Skill runs are grouped by skill name; ordinary project sessions remain available under `No skill`, with separate timestamped history entries.
 
-Run Insights reads `<Codex home>/sessions/**/*.jsonl` without modifying those files. Set `skillops.insights.codexHome` when Codex does not use `~/.codex`.
+Run Insights reads Codex, Claude, and Gemini session files without modifying them. Configure non-default homes with `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and `skillops.insights.geminiHome`.
 
 Questions and Feedback?
 -----------------------
@@ -163,7 +163,9 @@ Before publishing a new version, install the packaged VSIX in a clean Visual Stu
 ```text
 SkillOps → Codex → Create Skill
 SkillOps → Claude → Create Skill
+SkillOps → Claude → Show Run Insights
 SkillOps → Gemini → Create Skill
+SkillOps → Gemini → Show Run Insights
 SkillOps → Codex → Show Run Insights
 ```
 

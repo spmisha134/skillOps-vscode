@@ -21,7 +21,9 @@ function quoteYaml(value: string): string {
 
 export function defaultPrompt(definition: SkillDefinition): string {
   const description = definition.description.trim().replace(/\.+$/, '');
-  const fragment = description ? description[0]!.toLowerCase() + description.slice(1) : '';
+  const fragment = description
+    ? (description.at(0)?.toLowerCase() ?? '') + description.slice(1)
+    : '';
   return (
     `Use $${normalizeSkillName(definition.name)} to ${fragment}. ` +
     'Follow the workflow in references/instructions.md, ' +

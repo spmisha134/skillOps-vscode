@@ -21,6 +21,7 @@ export interface RunViewModel {
 }
 
 export interface RunInsightsViewModel {
+  readonly platformName: string;
   readonly runs: readonly RunViewModel[];
   readonly warnings: readonly string[];
   readonly emptyMessage?: string;
@@ -39,7 +40,11 @@ export type WebviewToExtensionMessage =
   | { readonly type: typeof RUN_INSIGHTS_MESSAGE.ready }
   | { readonly type: typeof RUN_INSIGHTS_MESSAGE.refresh };
 export type ExtensionToWebviewMessage =
-  | { readonly type: typeof RUN_INSIGHTS_MESSAGE.loading; readonly requestId: number }
+  | {
+      readonly type: typeof RUN_INSIGHTS_MESSAGE.loading;
+      readonly requestId: number;
+      readonly platformName: string;
+    }
   | {
       readonly type: typeof RUN_INSIGHTS_MESSAGE.report;
       readonly requestId: number;
@@ -48,5 +53,6 @@ export type ExtensionToWebviewMessage =
   | {
       readonly type: typeof RUN_INSIGHTS_MESSAGE.error;
       readonly requestId: number;
+      readonly platformName: string;
       readonly message: string;
     };

@@ -6,6 +6,8 @@ export const normalizeSettings = (settings: InsightsSettings): InsightsSettings 
   return {
     ...settings,
     codexHomePath: settings.codexHomePath.trim() || INSIGHTS_CONFIG.defaults.codexHome,
+    claudeHomePath: settings.claudeHomePath.trim() || INSIGHTS_CONFIG.defaults.claudeHome,
+    geminiHomePath: settings.geminiHomePath.trim() || INSIGHTS_CONFIG.defaults.geminiHome,
     maxSessionsToScan: Math.max(1, settings.maxSessionsToScan),
     refreshIntervalSeconds: Math.max(
       INSIGHTS_CONFIG.minimumRefreshIntervalSeconds,

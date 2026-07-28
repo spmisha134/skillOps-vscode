@@ -18,6 +18,7 @@ describe('Run Insights view model', () => {
           warnings: [],
         },
       ],
+      platformName: 'Codex',
     });
     expect(model.runs[0]?.skillNames).toEqual(['No skill']);
     expect(model.runs[0]?.command).toBe('<script>alert(1)</script>');
@@ -25,7 +26,7 @@ describe('Run Insights view model', () => {
   });
 
   it('renders the empty project state', () => {
-    expect(toViewModel({ warnings: [], insights: [] }).emptyMessage).toBe(
+    expect(toViewModel({ warnings: [], insights: [], platformName: 'Codex' }).emptyMessage).toBe(
       'No Codex sessions were found for this project.',
     );
   });

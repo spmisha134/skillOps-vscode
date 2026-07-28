@@ -12,10 +12,10 @@ export interface VsCodeApi {
 }
 
 export type InsightsState =
-  | { readonly status: 'loading' }
+  | { readonly status: 'loading'; readonly platformName: string }
   | { readonly status: 'ready'; readonly data: RunInsightsViewModel }
-  | { readonly status: 'empty' }
-  | { readonly status: 'error'; readonly message: string };
+  | { readonly status: 'empty'; readonly platformName: string }
+  | { readonly status: 'error'; readonly platformName: string; readonly message: string };
 
 export class RunInsightsApp extends LitElement {
   static override properties = {
@@ -32,7 +32,7 @@ export class RunInsightsApp extends LitElement {
 
   constructor() {
     super();
-    this.state = { status: 'loading' };
+    this.state = { status: 'loading', platformName: 'Codex' };
   }
 
   override createRenderRoot(): HTMLElement {
@@ -68,13 +68,17 @@ export class RunInsightsApp extends LitElement {
 
     switch (message.type) {
       case RUN_INSIGHTS_MESSAGE.loading:
-        this.state = { status: 'loading' };
+        this.state = { status: 'loading', platformName: message.platformName };
         break;
       case RUN_INSIGHTS_MESSAGE.report:
         this.setReport(message.value);
         break;
       case RUN_INSIGHTS_MESSAGE.error:
-        this.state = { status: 'error', message: message.message };
+        this.state = {
+          status: 'error',
+          platformName: message.platformName,
+          message: message.message,
+        };
         break;
     }
     this.syncPageState();
@@ -83,9 +87,9 @@ export class RunInsightsApp extends LitElement {
   protected override render(): TemplateResult {
     switch (this.state.status) {
       case 'loading':
-        return this.renderLoading();
+        return this.renderLoading(this.state.platformName);
       case 'empty':
-        return this.renderEmpty();
+        return this.renderEmpty(this.state.platformName);
       case 'error':
         return html`
           <section class="state-card state-card--error" role="alert">
@@ -110,7 +114,7 @@ export class RunInsightsApp extends LitElement {
     if (report.emptyMessage != null || report.runs.length === 0) {
       this.selectedSkill = undefined;
       this.selectedRunId = undefined;
-      this.state = { status: 'empty' };
+      this.state = { status: 'empty', platformName: report.platformName };
       return;
     }
 
@@ -145,7 +149,7 @@ export class RunInsightsApp extends LitElement {
       <section class="overview" aria-label="Run overview">
         <div class="overview__copy">
           <p class="section-label">Local workspace activity</p>
-          <h2>Codex usage at a glance</h2>
+          <h2>${report.platformName} usage at a glance</h2>
           <p>Review recent runs, token usage, and efficiency signals without leaving VS Code.</p>
         </div>
         <dl class="overview__stats">
@@ -202,15 +206,15 @@ export class RunInsightsApp extends LitElement {
     `;
   }
 
-  private renderEmpty(): TemplateResult {
+  private renderEmpty(platformName: string): TemplateResult {
     return html`
       <section class="state-card state-card--empty">
         <div class="state-card__illustration" aria-hidden="true">
           <span></span><span></span><span></span>
         </div>
         <p class="section-label">Nothing to display yet</p>
-        <h2>No Codex runs found</h2>
-        <p>No Codex sessions matched this workspace.</p>
+        <h2>No ${platformName} runs found</h2>
+        <p>No ${platformName} sessions matched this workspace.</p>
         <button class="button button--secondary" type="button" @click=${this.requestRefresh}>
           Refresh sessions
         </button>
@@ -218,11 +222,11 @@ export class RunInsightsApp extends LitElement {
     `;
   }
 
-  private renderLoading(): TemplateResult {
+  private renderLoading(platformName: string): TemplateResult {
     return html`
-      <section class="loading-state" aria-busy="true" aria-label="Loading Codex sessions">
+      <section class="loading-state" aria-busy="true" aria-label="Loading ${platformName} sessions">
         <div class="loading-state__label">
-          <span class="spinner"></span>Loading Codex run insights…
+          <span class="spinner"></span>Loading ${platformName} run insights…
         </div>
         <div class="skeleton skeleton--hero"></div>
         <div class="skeleton-grid">
@@ -232,7 +236,7 @@ export class RunInsightsApp extends LitElement {
         <div class="skeleton-grid skeleton-grid--metrics">
           ${Array.from({ length: 4 }, () => html`<div class="skeleton skeleton--metric"></div>`)}
         </div>
-        <span class="sr-only">Loading Codex run insights…</span>
+        <span class="sr-only">Loading ${platformName} run insights…</span>
       </section>
     `;
   }
@@ -280,7 +284,7 @@ export class RunInsightsApp extends LitElement {
 
   requestRefresh(): void {
     if (this.state.status === 'loading') return;
-    this.state = { status: 'loading' };
+    this.state = { status: 'loading', platformName: this.platformName() };
     this.syncPageState();
     this.vscode?.postMessage({ type: RUN_INSIGHTS_MESSAGE.refresh });
   }
@@ -290,5 +294,11 @@ export class RunInsightsApp extends LitElement {
     this.toggleAttribute('aria-busy', loading);
     const refreshButton = document.getElementById('refresh');
     if (refreshButton instanceof HTMLButtonElement) refreshButton.disabled = loading;
+    const pageTitle = document.getElementById('page-title');
+    if (pageTitle != null) pageTitle.textContent = `${this.platformName()} Run Insights`;
+  }
+
+  private platformName(): string {
+    return this.state.status === 'ready' ? this.state.data.platformName : this.state.platformName;
   }
 }

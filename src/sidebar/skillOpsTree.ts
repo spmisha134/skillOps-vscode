@@ -1,13 +1,12 @@
 import * as vscode from 'vscode';
 import { Commands } from '../constants.commands';
+import { SKILL_PLATFORMS, type SkillPlatform } from '../skills/models/skill';
 
 export const SKILLOPS_SIDEBAR_VIEW_ID = 'skillops.sidebar';
 
-type Platform = 'codex' | 'claude' | 'gemini';
-
 interface PlatformNode {
   readonly kind: 'platform';
-  readonly platform: Platform;
+  readonly platform: SkillPlatform;
   readonly label: string;
   readonly icon: string;
 }
@@ -21,13 +20,16 @@ interface ActionNode {
 
 type SkillOpsNode = PlatformNode | ActionNode;
 
-const PLATFORMS: readonly PlatformNode[] = [
-  { kind: 'platform', platform: 'codex', label: 'Codex', icon: 'sparkle' },
-  { kind: 'platform', platform: 'claude', label: 'Claude', icon: 'sparkle' },
-  { kind: 'platform', platform: 'gemini', label: 'Gemini', icon: 'sparkle' },
-];
+const PLATFORMS: readonly PlatformNode[] = (
+  Object.keys(SKILL_PLATFORMS) as readonly SkillPlatform[]
+).map((platform) => ({
+  kind: 'platform',
+  platform,
+  label: SKILL_PLATFORMS[platform].displayName,
+  icon: 'sparkle',
+}));
 
-const ACTIONS: Readonly<Record<Platform, readonly ActionNode[]>> = {
+const ACTIONS: Readonly<Record<SkillPlatform, readonly ActionNode[]>> = {
   codex: [
     {
       kind: 'action',
@@ -38,7 +40,7 @@ const ACTIONS: Readonly<Record<Platform, readonly ActionNode[]>> = {
     {
       kind: 'action',
       label: 'Show Run Insights',
-      command: Commands.ShowRunInsights,
+      command: Commands.ShowCodexRunInsights,
       icon: 'graph',
     },
   ],
@@ -49,6 +51,12 @@ const ACTIONS: Readonly<Record<Platform, readonly ActionNode[]>> = {
       command: Commands.CreateClaudeSkill,
       icon: 'add',
     },
+    {
+      kind: 'action',
+      label: 'Show Run Insights',
+      command: Commands.ShowClaudeRunInsights,
+      icon: 'graph',
+    },
   ],
   gemini: [
     {
@@ -56,6 +64,12 @@ const ACTIONS: Readonly<Record<Platform, readonly ActionNode[]>> = {
       label: 'Create Skill',
       command: Commands.CreateGeminiSkill,
       icon: 'add',
+    },
+    {
+      kind: 'action',
+      label: 'Show Run Insights',
+      command: Commands.ShowGeminiRunInsights,
+      icon: 'graph',
     },
   ],
 };
