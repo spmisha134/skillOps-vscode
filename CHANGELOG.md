@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-08-07
+
+### Added
+
+- Resume Session for Codex and Claude: workspace-scoped session listing with task summary, invoked skills, last-modified time, working directory, short session ID, Codex token totals, search, session-ID copy, and terminal launch of `codex resume` or `claude --resume`.
+- Claude resume quick actions for `claude --continue`, the interactive `claude --resume` picker, and named sessions via `claude -n`.
+- Copy Skills: deterministic local conversion of skills between Codex, Claude, and Gemini with front-matter and generated skill-root rewriting, Codex `agents/openai.yaml` handling, preserved support folders and executable bits, source validation, ask/replace/rename/skip conflict policies, staged atomic writes, and a per-skill result summary.
+
 ## [0.2.0] - 2026-07-28
 
 ### Added

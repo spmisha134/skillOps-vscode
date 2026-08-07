@@ -2,7 +2,7 @@
   "name": "skillops",
   "displayName": "SkillOps",
   "description": "Create repository-scoped AI skills and inspect local Codex, Claude, and Gemini run usage.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "spmisha134",
   "icon": "media/skillops.png",
   "license": "Apache-2.0",
