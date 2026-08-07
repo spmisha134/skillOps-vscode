@@ -150,6 +150,12 @@ const userText = (event: RawEvent): string | undefined => {
     .join('\n');
 };
 
+/** User-authored transcript text in recorded order, excluding meta and sidechain turns. */
+export const claudeUserTexts = (events: readonly RawEvent[]): string[] =>
+  events
+    .map(userText)
+    .filter((text): text is string => text !== undefined && text.trim().length > 0);
+
 export const claudeSkillData = (events: readonly RawEvent[], skills: readonly string[]) => {
   const recorded = events
     .map(({ payload }) => asString(payload?.attributionSkill))

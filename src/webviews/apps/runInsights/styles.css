@@ -374,6 +374,50 @@ body.vscode-high-contrast-light .brand-icon__dark {
   font-family: var(--vscode-editor-font-family);
 }
 
+.run__session {
+  padding: 1.6rem 2rem 0;
+}
+
+.run__session-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+
+.run__session-id {
+  padding: 0.4rem 0.8rem;
+  overflow-wrap: anywhere;
+  color: var(--vscode-textPreformat-foreground, var(--vscode-foreground));
+  background: var(--vscode-textCodeBlock-background);
+  border: 1px solid var(--gl-border);
+  border-radius: 0.4rem;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--gl-font-sm);
+}
+
+.run__session-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.run__session-command {
+  display: block;
+  margin-top: 0.8rem;
+  color: var(--vscode-descriptionForeground);
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--gl-font-sm);
+}
+
+.run__session-empty {
+  margin-top: 0.8rem;
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--gl-font-sm);
+}
+
 .run__sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

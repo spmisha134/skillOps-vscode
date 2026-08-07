@@ -45,8 +45,11 @@ export const buildInsightsReport = async (
       ...(activity ?? {}),
       ...(adapter.adjustEfficiency(tokenUsage) ?? {}),
     };
+    const identity = adapter.sessionIdentity(session, parsed.events);
     return {
       ...session,
+      sessionId: identity.sessionId,
+      workingDirectory: identity.workingDirectory,
       matchedSkillName: matchedSkillNames[0],
       matchedSkillNames,
       recordedSkillNames: recorded.length ? recorded : matchedSkillNames,
@@ -60,6 +63,7 @@ export const buildInsightsReport = async (
   return {
     insights,
     warnings: [...scan.warnings, ...parsedSessions.flatMap(({ parsed }) => parsed.warnings)],
+    platform,
     platformName: PLATFORM_NAMES[platform],
   };
 };

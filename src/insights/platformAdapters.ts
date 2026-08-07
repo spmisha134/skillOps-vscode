@@ -1,4 +1,6 @@
 import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import { extractCodexSessionMetadata } from '../sessions/codexSessionMetadata';
 import { belongsToProject } from './analysis/projectSessionMatcher';
 import { invocationCommand, matchSkills, recordedSkillNames } from './analysis/skillUsageMatcher';
 import {
@@ -21,7 +23,7 @@ import type { EfficiencySummary } from './models/insight';
 import type { SessionFile } from './models/session';
 import type { InsightsSettings } from './models/settings';
 import type { TokenUsage } from './models/tokenUsage';
-import { parseJsonl } from './parser/jsonlParser';
+import { asString, parseJsonl } from './parser/jsonlParser';
 import { scanSessions } from './session/codexSessionScanner';
 import { extractTokenUsage } from './usage/tokenUsageExtractor';
 
@@ -45,6 +47,12 @@ export interface Activity {
   readonly searchCount: number;
 }
 
+/** Identity a run can be resumed with, when the provider records one. */
+export interface SessionIdentity {
+  readonly sessionId?: string;
+  readonly workingDirectory?: string;
+}
+
 export interface PlatformAdapter {
   scanSessions(
     settings: InsightsSettings,
@@ -61,6 +69,7 @@ export interface PlatformAdapter {
   skillData(events: readonly RawEvent[], skills: readonly string[]): SkillData;
   activity(events: readonly RawEvent[]): Activity | undefined;
   adjustEfficiency(tokenUsage: TokenUsage | undefined): Partial<EfficiencySummary> | undefined;
+  sessionIdentity(session: ScannedSession, events: readonly RawEvent[]): SessionIdentity;
 }
 
 const errorMessage = (error: unknown): string =>
@@ -115,6 +124,9 @@ const readAndParseClaudeSession = async <T extends ScannedSession>(
   };
 };
 
+const firstPayloadString = (events: readonly RawEvent[], key: string): string | undefined =>
+  events.map(({ payload }) => asString(payload?.[key])).find((value) => value !== undefined);
+
 const codexAdapter: PlatformAdapter = {
   scanSessions,
   parseSession: readAndParse,
@@ -128,6 +140,13 @@ const codexAdapter: PlatformAdapter = {
   }),
   activity: () => undefined,
   adjustEfficiency: () => undefined,
+  sessionIdentity: (session, events) => {
+    const metadata = extractCodexSessionMetadata(events, session.fileName);
+    return {
+      sessionId: metadata?.sessionId,
+      workingDirectory: metadata?.workingDirectory,
+    };
+  },
 };
 
 const claudeAdapter: PlatformAdapter = {
@@ -150,6 +169,10 @@ const claudeAdapter: PlatformAdapter = {
       reasoningOutputPercent: undefined,
     };
   },
+  sessionIdentity: (session, events) => ({
+    sessionId: firstPayloadString(events, 'sessionId') ?? path.basename(session.fileName, '.jsonl'),
+    workingDirectory: firstPayloadString(events, 'cwd'),
+  }),
 };
 
 const geminiAdapter: PlatformAdapter = {
@@ -160,6 +183,10 @@ const geminiAdapter: PlatformAdapter = {
   skillData: geminiSkillData,
   activity: geminiActivity,
   adjustEfficiency: () => undefined,
+  sessionIdentity: (session, events) => ({
+    sessionId: firstPayloadString(events, 'sessionId'),
+    workingDirectory: session.projectRoot,
+  }),
 };
 
 export const PLATFORM_ADAPTERS: Readonly<Record<InsightsPlatform, PlatformAdapter>> = {

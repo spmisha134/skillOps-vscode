@@ -2,9 +2,11 @@ import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import type {
   ExtensionToWebviewMessage,
   RunInsightsViewModel,
+  RunViewModel,
   WebviewToExtensionMessage,
 } from '../../runInsights/protocol';
 import { RUN_INSIGHTS_MESSAGE } from '../../runInsights/protocol';
+import type { RunDetailActions } from './components/runDetails';
 import { renderRunDetails } from './components/runDetails';
 
 export interface VsCodeApi {
@@ -195,14 +197,18 @@ export class RunInsightsApp extends LitElement {
               ${runs.map(
                 (run) =>
                   html`<option value=${run.id} ?selected=${run.id === this.selectedRunId}>
-                    ${run.updated}
+                    ${
+                      run.shortSessionId == null
+                        ? run.updated
+                        : `${run.updated} · ${run.shortSessionId}`
+                    }
                   </option>`,
               )}
             </select>
           </label>
         </div>
       </section>
-      ${selectedRun == null ? nothing : renderRunDetails(selectedRun)}
+      ${selectedRun == null ? nothing : renderRunDetails(selectedRun, this.runActions)}
     `;
   }
 
@@ -269,6 +275,15 @@ export class RunInsightsApp extends LitElement {
   ): RunInsightsViewModel['runs'] {
     return skill == null ? [] : report.runs.filter((run) => run.skillNames.includes(skill));
   }
+
+  private readonly runActions: RunDetailActions = {
+    resume: (run: RunViewModel) => {
+      this.vscode?.postMessage({ type: RUN_INSIGHTS_MESSAGE.resume, runId: run.id });
+    },
+    copySessionId: (sessionId: string) => {
+      this.vscode?.postMessage({ type: RUN_INSIGHTS_MESSAGE.copySessionId, sessionId });
+    },
+  };
 
   private readonly onSkillChanged = (event: Event): void => {
     const report = this.state.status === 'ready' ? this.state.data : undefined;

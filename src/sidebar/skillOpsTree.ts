@@ -29,6 +29,13 @@ const PLATFORMS: readonly PlatformNode[] = (
   icon: 'sparkle',
 }));
 
+const COPY_SKILLS: ActionNode = {
+  kind: 'action',
+  label: 'Copy Skills',
+  command: Commands.CopySkills,
+  icon: 'files',
+};
+
 const ACTIONS: Readonly<Record<SkillPlatform, readonly ActionNode[]>> = {
   codex: [
     {
@@ -43,6 +50,12 @@ const ACTIONS: Readonly<Record<SkillPlatform, readonly ActionNode[]>> = {
       command: Commands.ShowCodexRunInsights,
       icon: 'graph',
     },
+    {
+      kind: 'action',
+      label: 'Resume Session',
+      command: Commands.ResumeCodexSession,
+      icon: 'debug-continue',
+    },
   ],
   claude: [
     {
@@ -56,6 +69,12 @@ const ACTIONS: Readonly<Record<SkillPlatform, readonly ActionNode[]>> = {
       label: 'Show Run Insights',
       command: Commands.ShowClaudeRunInsights,
       icon: 'graph',
+    },
+    {
+      kind: 'action',
+      label: 'Resume Session',
+      command: Commands.ResumeClaudeSession,
+      icon: 'debug-continue',
     },
   ],
   gemini: [
@@ -90,7 +109,7 @@ export class SkillOpsTreeProvider implements vscode.TreeDataProvider<SkillOpsNod
   }
 
   getChildren(element?: SkillOpsNode): SkillOpsNode[] {
-    if (element == null) return [...PLATFORMS];
+    if (element == null) return [...PLATFORMS, COPY_SKILLS];
     return element.kind === 'platform' ? [...ACTIONS[element.platform]] : [];
   }
 }

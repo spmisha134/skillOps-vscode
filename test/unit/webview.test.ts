@@ -80,6 +80,49 @@ describe('Run Insights webview', () => {
     expect(root.querySelectorAll('.metric')).toHaveLength(2);
   });
 
+  it('shows the session ID and posts resume and copy requests', async () => {
+    const sessionId = 'abcdef12-0000-0000-0000-000000000000';
+    app.handleMessage({
+      type: RUN_INSIGHTS_MESSAGE.report,
+      requestId: 1,
+      value: {
+        ...report,
+        runs: [
+          {
+            ...report.runs[0]!,
+            sessionId,
+            shortSessionId: 'abcdef12',
+            resumeCommand: `codex resume ${sessionId}`,
+          },
+        ],
+      },
+    });
+    await app.updateComplete;
+
+    expect(root.querySelector('.run__session-id')?.textContent).toContain(sessionId);
+    expect(root.querySelectorAll('select')[1]?.textContent).toContain('abcdef12');
+
+    const [copy, resume] = [
+      ...root.querySelectorAll<HTMLButtonElement>('.run__session-actions button'),
+    ];
+    copy?.click();
+    resume?.click();
+    expect(postMessage).toHaveBeenCalledWith({
+      type: RUN_INSIGHTS_MESSAGE.copySessionId,
+      sessionId,
+    });
+    expect(postMessage).toHaveBeenCalledWith({ type: RUN_INSIGHTS_MESSAGE.resume, runId: '0' });
+  });
+
+  it('hides resume when the run has no session ID', async () => {
+    app.handleMessage({ type: RUN_INSIGHTS_MESSAGE.report, requestId: 1, value: report });
+    await app.updateComplete;
+    expect(root.querySelector('.run__session-id')).toBeNull();
+    expect(root.querySelector('.run__session')?.textContent).toContain(
+      'does not record a resumable session ID',
+    );
+  });
+
   it('renders loading, empty, and error states', async () => {
     app.handleMessage({
       type: RUN_INSIGHTS_MESSAGE.loading,

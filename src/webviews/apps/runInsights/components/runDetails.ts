@@ -2,7 +2,58 @@ import { html, nothing, type TemplateResult } from 'lit';
 import type { RunViewModel } from '../../../runInsights/protocol';
 import { renderMetricGrid } from './metricGrid';
 
-export function renderRunDetails(run: RunViewModel): TemplateResult {
+export interface RunDetailActions {
+  readonly resume: (run: RunViewModel) => void;
+  readonly copySessionId: (sessionId: string) => void;
+}
+
+function renderSession(run: RunViewModel, actions: RunDetailActions): TemplateResult {
+  if (run.sessionId == null) {
+    return html`
+      <section class="run__session" aria-labelledby="session-heading">
+        <h2 id="session-heading" class="section-heading">Session</h2>
+        <p class="run__session-empty">This transcript does not record a resumable session ID.</p>
+      </section>
+    `;
+  }
+
+  return html`
+    <section class="run__session" aria-labelledby="session-heading">
+      <h2 id="session-heading" class="section-heading">Session</h2>
+      <div class="run__session-row">
+        <code class="run__session-id" title=${run.sessionId}>${run.sessionId}</code>
+        <div class="run__session-actions">
+          <button
+            class="button button--secondary"
+            type="button"
+            @click=${() => actions.copySessionId(run.sessionId as string)}
+          >
+            Copy ID
+          </button>
+          ${
+            run.resumeCommand == null
+              ? nothing
+              : html`<button
+                  class="button button--primary"
+                  type="button"
+                  title=${run.resumeCommand}
+                  @click=${() => actions.resume(run)}
+                >
+                  Resume session
+                </button>`
+          }
+        </div>
+      </div>
+      ${
+        run.resumeCommand == null
+          ? html`<p class="run__session-empty">Resuming is not supported for this platform.</p>`
+          : html`<code class="run__session-command">${run.resumeCommand}</code>`
+      }
+    </section>
+  `;
+}
+
+export function renderRunDetails(run: RunViewModel, actions: RunDetailActions): TemplateResult {
   return html`
     <article class="run">
       <header class="run__header">
@@ -24,6 +75,7 @@ export function renderRunDetails(run: RunViewModel): TemplateResult {
               </section>
             `
       }
+      ${renderSession(run, actions)}
       <div class="run__sections">
         <section class="metric-section" aria-labelledby="tokens-heading">
           <p class="section-label">Usage</p>

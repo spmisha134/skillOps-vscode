@@ -5,6 +5,9 @@ export const Commands = {
   ShowCodexRunInsights: 'skillops.showRunInsights',
   ShowClaudeRunInsights: 'skillops.showClaudeRunInsights',
   ShowGeminiRunInsights: 'skillops.showGeminiRunInsights',
+  ResumeCodexSession: 'skillops.resumeCodexSession',
+  ResumeClaudeSession: 'skillops.resumeClaudeSession',
+  CopySkills: 'skillops.copySkills',
 } as const;
 
 export type Command = (typeof Commands)[keyof typeof Commands];

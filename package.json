@@ -86,6 +86,33 @@
           "light": "media/skillops.png",
           "dark": "media/skillops-dark.png"
         }
+      },
+      {
+        "command": "skillops.resumeCodexSession",
+        "title": "Resume Session",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.resumeClaudeSession",
+        "title": "Resume Session",
+        "category": "SkillOps: Claude",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.copySkills",
+        "title": "Copy Skills",
+        "category": "SkillOps",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
       }
     ],
     "submenus": [
@@ -144,6 +171,10 @@
         {
           "submenu": "skillops.explorer.gemini",
           "group": "platform@3"
+        },
+        {
+          "command": "skillops.copySkills",
+          "group": "skills@1"
         }
       ],
       "skillops.explorer.codex": [
@@ -154,6 +185,10 @@
         {
           "command": "skillops.showRunInsights",
           "group": "actions@2"
+        },
+        {
+          "command": "skillops.resumeCodexSession",
+          "group": "actions@3"
         }
       ],
       "skillops.explorer.claude": [
@@ -164,6 +199,10 @@
         {
           "command": "skillops.showClaudeRunInsights",
           "group": "actions@2"
+        },
+        {
+          "command": "skillops.resumeClaudeSession",
+          "group": "actions@3"
         }
       ],
       "skillops.explorer.gemini": [

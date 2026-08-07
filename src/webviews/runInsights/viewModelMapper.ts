@@ -1,6 +1,8 @@
 import { INSIGHTS_MESSAGES, INSIGHTS_WARNING_PREFIX } from '../../insights/constants';
 import type { InsightsReport, RunInsight } from '../../insights/models/insight';
 import type { TokenUsage } from '../../insights/models/tokenUsage';
+import type { InsightsPlatform } from '../../insights/platform';
+import { claudeResumeCommand, codexResumeCommand } from '../../sessions/resumeCommands';
 import { distinctCaseInsensitive } from '../../system/textUtils';
 import type { MetricViewModel, RunInsightsViewModel } from './protocol';
 
@@ -8,6 +10,16 @@ const NO_SKILL = 'No skill';
 const integer = new Intl.NumberFormat();
 
 export const runViewId = (run: RunInsight): string => `${run.fileName}:${run.lastModifiedMs}`;
+
+/** Gemini has no supported resume command, so its runs only expose the ID. */
+export const resumeCommandFor = (
+  platform: InsightsPlatform,
+  sessionId: string | undefined,
+): string | undefined => {
+  if (sessionId == null) return undefined;
+  if (platform === 'codex') return codexResumeCommand(sessionId);
+  return platform === 'claude' ? claudeResumeCommand(sessionId) : undefined;
+};
 
 const displayNames = (insight: RunInsight): string[] => {
   const names = distinctCaseInsensitive([
@@ -90,6 +102,9 @@ export const toViewModel = (
     skillNames: displayNames(run),
     updated: new Date(run.lastModifiedMs).toISOString().replace('Z', ''),
     command: run.invocationCommand,
+    sessionId: run.sessionId,
+    shortSessionId: run.sessionId?.slice(0, 8),
+    resumeCommand: resumeCommandFor(report.platform, run.sessionId),
     tokens: tokenMetrics(run.tokenUsage),
     efficiency: efficiencyMetrics(run),
     notes: run.warnings.map((warning) => ({

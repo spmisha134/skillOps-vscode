@@ -5,7 +5,7 @@ SkillOps for VS Code
 [![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/spmisha134.skillops?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
 
 SkillOps is a Visual Studio Code extension that creates repository-scoped skills for Codex, Claude Code, and Gemini CLI.
-It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights.
+It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights, previous Codex and Claude sessions can be resumed from the editor, and skills can be copied between platforms.
 
 SkillOps works locally and does not upload project files, prompts, session logs, credentials, token usage, workspace metadata, or analytics.
 
@@ -92,6 +92,58 @@ Run Insights scans recent local sessions for the selected platform and shows the
 
 Run Insights reads Codex, Claude, and Gemini session files without modifying them. Configure non-default homes with `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and `skillops.insights.geminiHome`.
 
+Resume Session
+--------------
+
+Pick up a previous Codex or Claude conversation without hunting for its session ID:
+
+```text
+SkillOps
+→ Codex or Claude
+→ Resume Session
+```
+
+SkillOps lists the sessions recorded for the current workspace, most recent first. Each entry shows the task summary taken from the first user message, the skills invoked during the run, the last-modified time, the working directory, the short session ID, and — for Codex — total token usage. Search filters the list by task text, skill name, session ID, or working directory.
+
+Selecting a session opens a new terminal in the session's recorded working directory and runs the resume command for that platform:
+
+```bash
+codex resume <session-id>      # Codex
+claude --resume <session-id>   # Claude
+```
+
+If the recorded directory no longer exists, the workspace root is used instead. A session ID can also be copied to the clipboard rather than launched.
+
+Claude adds three quick actions that do not target a listed session:
+
+- **Continue** — `claude --continue` resumes the most recent session in the working directory.
+- **Session picker** — `claude --resume` opens Claude's own interactive picker.
+- **Named session** — `claude -n "<name>"` starts a new named session.
+
+Sessions belonging to other projects, and Codex sessions without a resumable session ID, are ignored and reported as warnings. Session files are read only; the same `skillops.insights.codexHome` and `skillops.insights.claudeHome` settings locate non-default homes.
+
+Copy Skills
+-----------
+
+Move an existing skill from one platform to another without rewriting it by hand:
+
+```text
+SkillOps
+→ Copy Skills
+```
+
+Choose a source platform and a target platform, select one or more skills from the source `skills` directory, and copy. Copying is fully deterministic and local: no network call, model, or semantic interpretation is involved.
+
+The conversion:
+
+- rewrites `SKILL.md` front matter and the SkillOps-generated skill-root reference (for example `.agents/skills/<name>` → `.claude/skills/<name>`) while leaving user-authored prose untouched,
+- writes `agents/openai.yaml` when the target is Codex, and drops the Codex-only agent metadata when it is not,
+- preserves `references/`, `scripts/`, and `assets/` contents, directory structure, and executable file permissions.
+
+Source skills are validated before anything is written. A skill is rejected when `SKILL.md` is missing, has no YAML front matter, or omits `name` or `description`; when the folder name is not normalized; when the directory or any entry is a symbolic link; or when Codex metadata is missing or invalid. Invalid skills are shown with the reason and cannot be selected.
+
+When a skill of the same name already exists in the target, the conflict policy decides what happens: **ask** (prompt per conflict), **replace**, **rename** (write `<name>-2`, `<name>-3`, … instead), or **skip**. Writes are staged in a temporary directory and swapped into place, with the previous directory kept as a backup until the swap succeeds, so a failed copy does not leave a partial skill behind. All paths must stay inside the workspace folder. A per-skill summary reports what was copied, replaced, renamed, skipped, or failed.
+
 Questions and Feedback?
 -----------------------
 
@@ -167,9 +219,12 @@ SkillOps → Claude → Show Run Insights
 SkillOps → Gemini → Create Skill
 SkillOps → Gemini → Show Run Insights
 SkillOps → Codex → Show Run Insights
+SkillOps → Codex → Resume Session
+SkillOps → Claude → Resume Session
+SkillOps → Copy Skills
 ```
 
-Also verify the Command Palette and Explorer context-menu entries, generated skill contents, duplicate handling, Run Insights states, supported themes, resizing, and keyboard navigation.
+Also verify the Command Palette and Explorer context-menu entries, generated skill contents, duplicate handling, Run Insights states, session listing and terminal launch, skill copy conflict policies, supported themes, resizing, and keyboard navigation.
 
 Release
 -------

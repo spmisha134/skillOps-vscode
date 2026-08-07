@@ -17,7 +17,9 @@ npm ci
 SkillOps is a local-only VS Code extension that:
 
 1. creates repository-scoped skills for Codex, Claude Code, and Gemini CLI;
-2. displays local Codex run insights.
+2. displays local Codex run insights;
+3. copies and converts skills between supported platforms;
+4. resumes local Codex and Claude sessions in a new terminal.
 
 Generated skills are created under:
 
@@ -46,8 +48,12 @@ The extension keeps VS Code APIs at the boundary.
 **Product domains**
 
 - `src/skills/` owns skill models, generation, input, filesystem writing, and templates.
+- `src/skills/copy/` owns cross-platform skill discovery, conversion, validation, and atomic writing.
+- `src/sessions/` owns Codex and Claude session discovery, resume command construction, and terminal launch.
 - `src/insights/` owns run models, parsing, usage extraction, analysis, session discovery, settings, and report construction.
 - `src/webviews/skillCreation/` owns the typed skill-creation protocol and provider.
+- `src/webviews/copySkills/` owns the typed copy-skills protocol and panel provider.
+- `src/webviews/resumeSession/` owns the typed resume-session protocol, provider, and view-model mapping.
 - `src/webviews/runInsights/` owns the typed protocol, registration descriptor, provider, and view-model mapping.
 - `src/webviews/apps/` owns the Lit browser apps, HTML, CSS, and render components.
 
@@ -57,29 +63,37 @@ Webview UI uses Lit custom elements and templates, scoped typed messages, explic
 
 ## Where to Look by Change Type
 
-| Change area                | Start here                                |
-| -------------------------- | ----------------------------------------- |
-| Activation and composition | `src/extension.ts`, `src/container.ts`    |
-| Command implementations    | `src/commands/`                           |
-| Shared host utilities      | `src/system/`                             |
-| Activity Bar launcher      | `src/sidebar/`                            |
-| Skill generation behavior  | `src/skills/generation/skillGenerator.ts` |
-| Skill domain models        | `src/skills/models/`                      |
-| Ordered write execution    | `src/skills/skillPlanExecutor.ts`         |
-| VS Code filesystem adapter | `src/skills/skillWriter.ts`               |
-| Generated templates        | `src/skills/templates/`                   |
-| Codex session discovery    | `src/insights/session/`                   |
-| JSONL parsing              | `src/insights/parser/`                    |
-| Token and rate-limit usage | `src/insights/usage/`                     |
-| Skill matching and metrics | `src/insights/analysis/`                  |
-| Run domain models          | `src/insights/models/`                    |
-| Report-building service    | `src/insights/insightsService.ts`         |
-| Skill Creation webview     | `src/webviews/skillCreation/`             |
-| Webview host and protocol  | `src/webviews/runInsights/`               |
-| Browser applications       | `src/webviews/apps/`                      |
-| Product behavior           | `docs/product/PRODUCT_REQUIREMENTS.md`    |
-| Architecture               | `docs/architecture/ARCHITECTURE.md`       |
-| Build and release          | `docs/development/RUNBOOK.md`             |
+| Change area                | Start here                                  |
+| -------------------------- | ------------------------------------------- |
+| Activation and composition | `src/extension.ts`, `src/container.ts`      |
+| Command implementations    | `src/commands/`                             |
+| Shared host utilities      | `src/system/`                               |
+| Activity Bar launcher      | `src/sidebar/`                              |
+| Skill generation behavior  | `src/skills/generation/skillGenerator.ts`   |
+| Skill domain models        | `src/skills/models/`                        |
+| Ordered write execution    | `src/skills/skillPlanExecutor.ts`           |
+| VS Code filesystem adapter | `src/skills/skillWriter.ts`                 |
+| Skill copy conversion      | `src/skills/copy/platformSkillConverter.ts` |
+| Skill copy orchestration   | `src/skills/copy/skillCopyService.ts`       |
+| Codex session resume       | `src/sessions/codexSessionService.ts`       |
+| Claude session resume      | `src/sessions/claudeSessionService.ts`      |
+| Resume command strings     | `src/sessions/resumeCommands.ts`            |
+| Generated templates        | `src/skills/templates/`                     |
+| Codex session discovery    | `src/insights/session/`                     |
+| JSONL parsing              | `src/insights/parser/`                      |
+| Token and rate-limit usage | `src/insights/usage/`                       |
+| Skill matching and metrics | `src/insights/analysis/`                    |
+| Run domain models          | `src/insights/models/`                      |
+| Report-building service    | `src/insights/insightsService.ts`           |
+| Skill Creation webview     | `src/webviews/skillCreation/`               |
+| Copy Skills webview        | `src/webviews/copySkills/`                  |
+| Resume Session webview     | `src/webviews/resumeSession/`               |
+| Shared webview HTML host   | `src/webviews/webviewHtml.ts`               |
+| Webview host and protocol  | `src/webviews/runInsights/`                 |
+| Browser applications       | `src/webviews/apps/`                        |
+| Product behavior           | `docs/product/PRODUCT_REQUIREMENTS.md`      |
+| Architecture               | `docs/architecture/ARCHITECTURE.md`         |
+| Build and release          | `docs/development/RUNBOOK.md`               |
 
 ## Module Structure
 
@@ -87,8 +101,9 @@ Webview UI uses Lit custom elements and templates, scoped typed messages, explic
 src/
   commands/     VS Code command classes
   insights/     Codex Run Insights domain and services
+  sessions/     Codex and Claude session resume domain
   sidebar/      static Activity Bar launcher
-  skills/       skill creation domain and services
+  skills/       skill creation and cross-platform copy domain
   system/       focused extension-host utilities
   webviews/     providers, protocols, and browser apps
   container.ts  lifecycle and dependency composition
@@ -147,7 +162,7 @@ The packaged artifact is `skillops-<version>.vsix`.
 1. Run `npm run bundle`.
 2. Open this repository in VS Code.
 3. Start the `Run SkillOps Extension` launch configuration.
-4. Verify all four SkillOps commands in a disposable workspace.
+4. Verify every SkillOps command in a disposable workspace.
 
 Before publishing, install the VSIX in a clean VS Code profile and complete `docs/development/RUNBOOK.md`.
 

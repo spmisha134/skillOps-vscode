@@ -19,7 +19,9 @@ function quoteYaml(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
-export function defaultPrompt(definition: SkillDefinition): string {
+export type SkillIdentity = Pick<SkillDefinition, 'name' | 'description'>;
+
+export function defaultPrompt(definition: SkillIdentity): string {
   const description = definition.description.trim().replace(/\.+$/, '');
   const fragment = description
     ? (description.at(0)?.toLowerCase() ?? '') + description.slice(1)
@@ -33,6 +35,14 @@ export function defaultPrompt(definition: SkillDefinition): string {
 
 function render(template: string, values: Readonly<Record<string, string>>): string {
   return template.replace(/\{\{([a-z_]+)\}\}/g, (_, key: string) => values[key] ?? '');
+}
+
+export function renderOpenAiAgent(definition: SkillIdentity): string {
+  return render(openAiTemplate, {
+    display_name: quoteYaml(definition.name.trim()),
+    short_description: quoteYaml(definition.description.trim()),
+    default_prompt: quoteYaml(defaultPrompt(definition)),
+  });
 }
 
 export function planSkillGeneration(
@@ -80,11 +90,7 @@ export function planSkillGeneration(
           {
             kind: 'file' as const,
             relativePath: SKILL_PATHS.openAiAgent,
-            content: render(openAiTemplate, {
-              display_name: quoteYaml(definition.name.trim()),
-              short_description: quoteYaml(definition.description.trim()),
-              default_prompt: quoteYaml(defaultPrompt(definition)),
-            }),
+            content: renderOpenAiAgent(definition),
           },
         ]
       : []),

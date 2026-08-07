@@ -1,15 +1,19 @@
 import type { Disposable, Uri, WebviewPanel, WorkspaceFolder } from 'vscode';
-import { Uri as VscodeUri, ViewColumn, window, workspace } from 'vscode';
+import { Uri as VscodeUri, ViewColumn, window } from 'vscode';
 import { SKILL_PATHS } from '../../skills/generation/constants';
 import { normalizeSkillName } from '../../skills/generation/skillGenerator';
 import { SKILL_PLATFORMS, type SkillPlatform } from '../../skills/models/skill';
 import { CREATION_MESSAGES } from '../../skills/messages';
 import { writeSkill } from '../../skills/skillWriter';
-import { createNonce } from '../../system/nonce';
+import { renderWebviewHtml, WEBVIEW_ROOT } from '../webviewHtml';
 import type { SkillCreationExtensionMessage, SkillCreationWebviewMessage } from './protocol';
 import { SKILL_CREATION_MESSAGE } from './protocol';
 
-const WEBVIEW_ROOT = ['dist', 'webview'] as const;
+const ASSETS = {
+  template: 'skill-creation.html',
+  stylesheet: 'skill-creation.css',
+  script: 'skill-creation.js',
+} as const;
 
 export class SkillCreationWebviewProvider implements Disposable {
   private panel: WebviewPanel | undefined;
@@ -44,7 +48,7 @@ export class SkillCreationWebviewProvider implements Disposable {
       light: VscodeUri.joinPath(this.extensionUri, 'media', 'skillops.png'),
       dark: VscodeUri.joinPath(this.extensionUri, 'media', 'skillops-dark.png'),
     };
-    panel.webview.html = await this.getHtml(panel);
+    panel.webview.html = await renderWebviewHtml(panel, this.extensionUri, ASSETS);
     this.panelDisposables = [
       panel.webview.onDidReceiveMessage((message: SkillCreationWebviewMessage) => {
         if (message.type === SKILL_CREATION_MESSAGE.ready) void this.initializeForm();
@@ -110,25 +114,6 @@ export class SkillCreationWebviewProvider implements Disposable {
 
   private async post(message: SkillCreationExtensionMessage): Promise<void> {
     await this.panel?.webview.postMessage(message);
-  }
-
-  private async getHtml(panel: WebviewPanel): Promise<string> {
-    const root = VscodeUri.joinPath(this.extensionUri, ...WEBVIEW_ROOT);
-    const template = new TextDecoder().decode(
-      await workspace.fs.readFile(VscodeUri.joinPath(root, 'skill-creation.html')),
-    );
-    const nonce = createNonce();
-    return template
-      .replaceAll('{{CSP_SOURCE}}', panel.webview.cspSource)
-      .replaceAll('{{NONCE}}', nonce)
-      .replaceAll(
-        '{{STYLESHEET_URI}}',
-        panel.webview.asWebviewUri(VscodeUri.joinPath(root, 'skill-creation.css')).toString(),
-      )
-      .replaceAll(
-        '{{SCRIPT_URI}}',
-        panel.webview.asWebviewUri(VscodeUri.joinPath(root, 'skill-creation.js')).toString(),
-      );
   }
 
   private disposePanel(): void {

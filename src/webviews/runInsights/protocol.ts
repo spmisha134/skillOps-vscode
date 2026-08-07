@@ -15,6 +15,11 @@ export interface RunViewModel {
   readonly skillNames: readonly string[];
   readonly updated: string;
   readonly command?: string;
+  /** Resumable session identity, absent when the transcript records none. */
+  readonly sessionId?: string;
+  readonly shortSessionId?: string;
+  /** Absent when the platform has no supported resume command. */
+  readonly resumeCommand?: string;
   readonly tokens: readonly MetricViewModel[];
   readonly efficiency: readonly MetricViewModel[];
   readonly notes: readonly NoteViewModel[];
@@ -34,11 +39,15 @@ export const RUN_INSIGHTS_MESSAGE = {
   loading: `${scope}/loading`,
   report: `${scope}/report`,
   error: `${scope}/error`,
+  resume: `${scope}/resume`,
+  copySessionId: `${scope}/copySessionId`,
 } as const;
 
 export type WebviewToExtensionMessage =
   | { readonly type: typeof RUN_INSIGHTS_MESSAGE.ready }
-  | { readonly type: typeof RUN_INSIGHTS_MESSAGE.refresh };
+  | { readonly type: typeof RUN_INSIGHTS_MESSAGE.refresh }
+  | { readonly type: typeof RUN_INSIGHTS_MESSAGE.resume; readonly runId: string }
+  | { readonly type: typeof RUN_INSIGHTS_MESSAGE.copySessionId; readonly sessionId: string };
 export type ExtensionToWebviewMessage =
   | {
       readonly type: typeof RUN_INSIGHTS_MESSAGE.loading;
