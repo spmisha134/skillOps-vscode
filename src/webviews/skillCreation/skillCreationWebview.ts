@@ -8,6 +8,7 @@ import { writeSkill } from '../../skills/skillWriter';
 import { renderWebviewHtml, WEBVIEW_ROOT } from '../webviewHtml';
 import type { SkillCreationExtensionMessage, SkillCreationWebviewMessage } from './protocol';
 import { SKILL_CREATION_MESSAGE } from './protocol';
+import type { SkillValidationReporter } from '../../commands/validateSkills';
 
 const ASSETS = {
   template: 'skill-creation.html',
@@ -21,7 +22,10 @@ export class SkillCreationWebviewProvider implements Disposable {
   private platform: SkillPlatform = 'codex';
   private target: WorkspaceFolder | undefined;
 
-  constructor(private readonly extensionUri: Uri) {}
+  constructor(
+    private readonly extensionUri: Uri,
+    private readonly validator?: SkillValidationReporter,
+  ) {}
 
   async show(platform: SkillPlatform, target: WorkspaceFolder): Promise<void> {
     this.platform = platform;
@@ -97,10 +101,27 @@ export class SkillCreationWebviewProvider implements Disposable {
         type: SKILL_CREATION_MESSAGE.created,
         message: successMessage,
       });
-      const action = await window.showInformationMessage(
-        successMessage,
-        CREATION_MESSAGES.openSkillFile,
+      // Every platform is validated right after Create, as in the IntelliJ plugin.
+      const summary = await this.validator?.check(
+        target.uri.fsPath,
+        this.platform,
+        [skillUri.fsPath],
+        true,
       );
+      const show =
+        summary?.severity === 'error'
+          ? window.showErrorMessage
+          : summary?.severity === 'warning'
+            ? window.showWarningMessage
+            : window.showInformationMessage;
+      const action =
+        summary?.detail === undefined
+          ? await show(successMessage, CREATION_MESSAGES.openSkillFile)
+          : await show(
+              summary.message,
+              { modal: true, detail: summary.detail },
+              CREATION_MESSAGES.openSkillFile,
+            );
       if (action != null) {
         await window.showTextDocument(VscodeUri.joinPath(skillUri, SKILL_PATHS.skillFile));
       }

@@ -2,6 +2,37 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- Validate Skills for Codex, Claude, and Gemini, with a skill picker (select all, right-clicked skill pre-selected), a result summary, and Problems-panel diagnostics. Rules and messages match the IntelliJ plugin; `agents/openai.yaml` is checked for Codex only.
+- Validation of every skill right after Create.
+- New Session for Codex and Claude, without a session scan.
+- Fork Session for Codex and Claude, forking a session from any project into the workspace.
+- Model and access choices with an exact command preview for New, Resume, and Fork; Codex models come from the local model cache.
+- Run Insights metrics table with explanations: cumulative and latest-context tokens, cache writes, context capacity, model, duration, turns, Codex rate-limit windows, plan, and credits.
+- Prompt history per run in Run Insights.
+- "Fork of …" and "Continued from …" labels on sessions and runs.
+- A shared menu definition (`src/menu/skillOpsMenu.ts`) for the Activity Bar view and Explorer menu, enforced by a contract test, plus menu-registration rules in `AGENTS.md`.
+
+### Changed
+
+- The SkillOps menu now follows the IntelliJ layout: Show Run Insights, Sessions, and Skills under each provider.
+- Session titles use the latest meaningful prompt and leave out text the agent injects.
+- Run Insights "Updated" uses the latest event time, in local time.
+- The default scan limit is now 250.
+- Session and Run Insights parsing streams transcripts with bounded concurrency, and a scan in progress can be cancelled.
+- "Resume Named Session" runs `claude --resume <name>`.
+
+### Fixed
+
+- A forked Codex session was matched to its parent's project through the copied history; it now belongs to its own project and resumes by its own ID.
+- Claude sessions resumed by a copied session ID instead of the transcript's own ID.
+- Codex subagent sessions appeared in session lists and Run Insights and needed their parent to open.
+- Session IDs that are not UUIDs are refused before reaching a terminal.
+- `CLAUDE.md` was packaged into the VSIX.
+
 ## [0.3.0] - 2026-08-07
 
 ### Added

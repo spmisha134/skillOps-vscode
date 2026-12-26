@@ -61,6 +61,43 @@ describe('Run Insights webview', () => {
     expect(creationStyles).toContain('--vscode-contrastBorder');
   });
 
+  it('renders the metrics table, prompts, and fork label as text', async () => {
+    const [run] = report.runs;
+    app.handleMessage({
+      type: RUN_INSIGHTS_MESSAGE.report,
+      requestId: 1,
+      value: {
+        ...report,
+        runs: [
+          {
+            ...run!,
+            relation: 'Fork of 019faa82',
+            prompts: ['Plan the parser', '<b>is it spam?</b>'],
+            metrics: [
+              {
+                section: 'Latest context',
+                name: 'Total',
+                value: '29,985',
+                explanation: 'Token usage in the latest provider snapshot.',
+              },
+            ],
+          },
+        ],
+      },
+    });
+    await app.updateComplete;
+
+    expect(root.querySelector('.relation-badge')?.textContent).toBe('Fork of 019faa82');
+    expect([...root.querySelectorAll('.run__prompt-list li')].map((li) => li.textContent)).toEqual([
+      'Plan the parser',
+      '<b>is it spam?</b>',
+    ]);
+    expect(root.querySelector('b')).toBeNull();
+    expect(root.querySelector('.metrics-table tbody tr')?.textContent).toContain('29,985');
+    // The prompt list replaces the single invocation line.
+    expect(root.querySelector('.run__command')).toBeNull();
+  });
+
   it('requests initial data and manual refreshes', () => {
     expect(postMessage).toHaveBeenCalledWith({ type: RUN_INSIGHTS_MESSAGE.ready });
     app.handleMessage({ type: RUN_INSIGHTS_MESSAGE.report, requestId: 1, value: report });

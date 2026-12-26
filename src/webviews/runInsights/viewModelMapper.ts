@@ -2,12 +2,19 @@ import { INSIGHTS_MESSAGES, INSIGHTS_WARNING_PREFIX } from '../../insights/const
 import type { InsightsReport, RunInsight } from '../../insights/models/insight';
 import type { TokenUsage } from '../../insights/models/tokenUsage';
 import type { InsightsPlatform } from '../../insights/platform';
+import {
+  formatInteger,
+  formatLocalDateTime,
+  formatPercent,
+  insightMetrics,
+} from '../../insights/presentation/insightMetrics';
 import { claudeResumeCommand, codexResumeCommand } from '../../sessions/resumeCommands';
 import { distinctCaseInsensitive } from '../../system/textUtils';
 import type { MetricViewModel, RunInsightsViewModel } from './protocol';
 
 const NO_SKILL = 'No skill';
-const integer = new Intl.NumberFormat();
+/** Prompt history shown per run; older prompts are dropped first. */
+const MAX_PROMPTS = 20;
 
 export const runViewId = (run: RunInsight): string => `${run.fileName}:${run.lastModifiedMs}`;
 
@@ -35,37 +42,49 @@ const optionalMetric = (
   format: (value: number) => string,
 ): readonly MetricViewModel[] => (value === undefined ? [] : [{ label, value: format(value) }]);
 
-const tokenMetrics = (usage: TokenUsage | undefined): readonly MetricViewModel[] =>
+/** Headline cards: cumulative session totals plus the latest context size. */
+const tokenMetrics = (
+  usage: TokenUsage | undefined,
+  platform: InsightsPlatform,
+): readonly MetricViewModel[] =>
   usage
     ? [
-        ...optionalMetric('Total', usage.totalTokens, integer.format),
-        ...optionalMetric('Input', usage.inputTokens, integer.format),
-        ...optionalMetric('Output', usage.outputTokens, integer.format),
-        ...optionalMetric('Cached', usage.cachedInputTokens, integer.format),
-        ...optionalMetric('Cache creation', usage.cacheCreationInputTokens, integer.format),
-        ...optionalMetric('Reasoning', usage.reasoningOutputTokens, integer.format),
-        ...optionalMetric('Tool', usage.toolTokens, integer.format),
+        ...optionalMetric('Total', usage.totalTokens, formatInteger),
+        ...optionalMetric('Input', usage.inputTokens, formatInteger),
+        ...optionalMetric('Output', usage.outputTokens, formatInteger),
+        ...optionalMetric('Cached', usage.cachedInputTokens, formatInteger),
+        ...optionalMetric('Cache write', usage.cacheCreationInputTokens, formatInteger),
+        ...optionalMetric('Reasoning', usage.reasoningOutputTokens, formatInteger),
+        ...optionalMetric('Tool', usage.toolTokens, formatInteger),
+        ...optionalMetric(
+          platform === 'claude' ? 'Latest call' : 'Latest context',
+          usage.lastTurnTotalTokens,
+          formatInteger,
+        ),
         ...optionalMetric(
           'Rate limit',
-          usage.rateLimitUsedPercent,
-          (value) => `${value.toFixed(1)}%`,
+          usage.primaryRateLimit?.usedPercent ?? usage.rateLimitUsedPercent,
+          formatPercent,
         ),
       ]
     : [{ label: 'Token usage', value: 'Not available' }];
+
+const relationLabel = (run: RunInsight): string | undefined =>
+  run.forkedFromSessionId
+    ? `Fork of ${run.forkedFromSessionId.slice(0, 8)}`
+    : run.continuedFromSessionId
+      ? `Continued from ${run.continuedFromSessionId.slice(0, 8)}`
+      : undefined;
 
 const efficiencyMetrics = (insight: RunInsight): readonly MetricViewModel[] => [
   ...optionalMetric('Output/input ratio', insight.efficiencySummary.outputInputRatio, (value) =>
     value.toFixed(2),
   ),
-  ...optionalMetric(
-    'Cached input',
-    insight.efficiencySummary.cachedInputPercent,
-    (value) => `${value.toFixed(1)}%`,
-  ),
+  ...optionalMetric('Cached input', insight.efficiencySummary.cachedInputPercent, formatPercent),
   ...optionalMetric(
     'Reasoning output',
     insight.efficiencySummary.reasoningOutputPercent,
-    (value) => `${value.toFixed(1)}%`,
+    formatPercent,
   ),
   { label: 'Searches', value: String(insight.efficiencySummary.searchCount) },
   ...optionalMetric('Tool calls', insight.efficiencySummary.toolCallCount, String),
@@ -100,13 +119,16 @@ export const toViewModel = (
   runs: report.insights.map((run) => ({
     id: runViewId(run),
     skillNames: displayNames(run),
-    updated: new Date(run.lastModifiedMs).toISOString().replace('Z', ''),
+    updated: formatLocalDateTime(run.lastModifiedMs),
     command: run.invocationCommand,
     sessionId: run.sessionId,
     shortSessionId: run.sessionId?.slice(0, 8),
     resumeCommand: resumeCommandFor(report.platform, run.sessionId),
-    tokens: tokenMetrics(run.tokenUsage),
+    relation: relationLabel(run),
+    tokens: tokenMetrics(run.tokenUsage, report.platform),
     efficiency: efficiencyMetrics(run),
+    metrics: insightMetrics(run, report.platform),
+    prompts: (run.prompts ?? []).slice(-MAX_PROMPTS),
     notes: run.warnings.map((warning) => ({
       warning,
       advice: enableSuggestions ? improvementAdvice(warning) : '',

@@ -2,6 +2,7 @@ import type { Disposable, Uri, WebviewPanel } from 'vscode';
 import { Uri as VscodeUri, env, window, workspace } from 'vscode';
 import { INSIGHTS_CONFIG, INSIGHTS_WEBVIEW } from '../../insights/constants';
 import { buildInsightsReport } from '../../insights/insightsService';
+import { InsightsCancelledError } from '../../insights/parser/jsonlParser';
 import { readInsightsSettings } from '../../insights/settings/vscodeInsightsSettings';
 import { SESSION_MESSAGES } from '../../sessions/constants';
 import { launchSessionTerminal, resolveWorkingDirectory } from '../../sessions/sessionTerminal';
@@ -21,6 +22,7 @@ export class RunInsightsWebviewProvider implements Disposable {
   private refreshTimer: NodeJS.Timeout | undefined;
   private panelDisposables: Disposable[] = [];
   private refreshSequence = 0;
+  private scanController: AbortController | undefined;
   private runs: readonly RunInsight[] = [];
 
   constructor(private readonly extensionUri: Uri) {}
@@ -167,6 +169,10 @@ export class RunInsightsWebviewProvider implements Disposable {
     const projectRoot = this.projectRoot;
     if (panel == null || projectRoot == null) return;
     const sequence = ++this.refreshSequence;
+    // A newer refresh, or closing the panel, cancels the scan in progress.
+    this.scanController?.abort();
+    const controller = new AbortController();
+    this.scanController = controller;
 
     await this.post(panel, {
       type: RUN_INSIGHTS_MESSAGE.loading,
@@ -176,7 +182,12 @@ export class RunInsightsWebviewProvider implements Disposable {
     if (!this.isCurrentRefresh(panel, projectRoot, sequence)) return;
     try {
       const settings = readInsightsSettings();
-      const report = await buildInsightsReport(projectRoot, settings, this.platform);
+      const report = await buildInsightsReport(
+        projectRoot,
+        settings,
+        this.platform,
+        controller.signal,
+      );
       if (!this.isCurrentRefresh(panel, projectRoot, sequence)) return;
       this.runs = report.insights;
       await this.post(panel, {
@@ -185,6 +196,7 @@ export class RunInsightsWebviewProvider implements Disposable {
         value: toViewModel(report, settings.enableSuggestions),
       });
     } catch (ex) {
+      if (ex instanceof InsightsCancelledError) return;
       if (!this.isCurrentRefresh(panel, projectRoot, sequence)) return;
       await this.post(panel, {
         type: RUN_INSIGHTS_MESSAGE.error,
@@ -213,6 +225,8 @@ export class RunInsightsWebviewProvider implements Disposable {
 
   private disposePanel(): void {
     this.refreshSequence += 1;
+    this.scanController?.abort();
+    this.scanController = undefined;
     if (this.refreshTimer != null) {
       clearInterval(this.refreshTimer);
       this.refreshTimer = undefined;

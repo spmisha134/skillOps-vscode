@@ -4,8 +4,8 @@ SkillOps for VS Code
 [![Build Status](https://github.com/spmisha134/skillOps-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/spmisha134/skillOps-vscode/actions/workflows/ci.yml?query=branch%3Amaster)
 [![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/spmisha134.skillops?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
 
-SkillOps is a Visual Studio Code extension that creates repository-scoped skills for Codex, Claude Code, and Gemini CLI.
-It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights, previous Codex and Claude sessions can be resumed from the editor, and skills can be copied between platforms.
+SkillOps is a Visual Studio Code extension that creates and validates repository-scoped skills for Codex, Claude Code, and Gemini CLI.
+It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights, Codex and Claude sessions can be started, resumed, or forked from the editor with a chosen model and access level, and skills can be copied between platforms.
 
 SkillOps works locally and does not upload project files, prompts, session logs, credentials, token usage, workspace metadata, or analytics.
 
@@ -49,11 +49,32 @@ Visual Studio Code automatically offers updates for Marketplace installations.
 How to use
 ----------
 
-Create a skill from the SkillOps Activity Bar view:
+Every action lives in one SkillOps menu, reached two ways: the **SkillOps** view in the Activity Bar, and **SkillOps** on the Explorer right-click menu. Both list the same entries:
+
+```text
+SkillOps
+├── Codex
+│   ├── Show Run Insights
+│   ├── Sessions → New Session · Resume Session · Fork Session
+│   └── Skills   → Create Skill · Validate Skills
+├── Claude
+│   ├── Show Run Insights
+│   ├── Sessions → New Session · Resume Session · Fork Session
+│   └── Skills   → Create Skill · Validate Skills
+├── Gemini
+│   ├── Show Run Insights
+│   └── Skills   → Create Skill · Validate Skills
+└── Copy Skills
+```
+
+All actions are also available from the Command Palette, under `SkillOps: Codex`, `SkillOps: Claude`, `SkillOps: Gemini`, and `SkillOps`.
+
+Create a skill:
 
 ```text
 SkillOps
 → Codex, Claude, or Gemini
+→ Skills
 → Create Skill
 ```
 
@@ -74,6 +95,23 @@ The extension creates the selected platform's project skill directory (`.agents/
         openai.yaml
 ```
 
+The new skill is validated straight away, and any problems are reported.
+
+Validate skills
+---------------
+
+```text
+SkillOps
+→ Codex, Claude, or Gemini
+→ Skills
+→ Validate Skills
+```
+
+SkillOps lists the skills under that platform's skills folder; choose the ones to check, or tick the box at the top to select them all. Right-clicking inside a skill folder pre-selects it. Each skill is checked for its location, `SKILL.md` and its front matter (`name`, a non-blank `description`), size, the `references/` files, project-instruction discovery (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), and a normalized folder name. `agents/openai.yaml` is Codex metadata, so it is required and checked for Codex skills only. Results appear in a summary and in the **Problems** panel. Validation only reads files.
+
+Run Insights
+------------
+
 Review token usage and efficiency after a run:
 
 ```text
@@ -82,45 +120,61 @@ SkillOps
 → Show Run Insights
 ```
 
-The same platform-grouped actions are available from the Explorer context menu:
+Run Insights scans recent local sessions for the selected platform (250 by default, `skillops.insights.maxSessionsToScan`) and shows the token categories and structured activity exposed by that platform. Each run has headline cards and a full metrics table that explains every value:
 
-![Open SkillOps from the VS Code Explorer context menu](media/skillops-menu.png)
+- **Session tokens** — cumulative input, output, cached input, cache write, reasoning, and tool tokens.
+- **Latest context** (Codex) or **Latest assistant call** (Claude) — the size of the most recent snapshot, kept separate from the cumulative total, and the context capacity left when the provider reports its window.
+- **Limits and credits** (Codex) — 5-hour and weekly limit usage with reset times, plan, and credit balance.
+- **Session and activity** — model, duration, turns, searches, and tool calls.
 
-All actions are also available from the Command Palette.
+"Updated" is the time of the run's latest recorded event, not the file's modification time. The run's prompts are listed in order, without the text Codex or Claude adds on its own (skill injections, interruption notices, reminders). Claude insights deduplicate assistant calls and merge subagent transcripts. Codex subagent sessions are hidden; open their parent session instead. Gemini insights use `.project_root` mappings and structured `activate_skill` calls. Skill runs are grouped by skill name; ordinary project sessions remain available under `No skill`, with separate timestamped history entries.
 
-Run Insights scans recent local sessions for the selected platform and shows the token categories and structured activity exposed by that platform. Claude insights deduplicate assistant calls and merge subagent transcripts. Gemini insights use `.project_root` mappings and structured `activate_skill` calls. Skill runs are grouped by skill name; ordinary project sessions remain available under `No skill`, with separate timestamped history entries.
+Transcripts are streamed and parsed a few at a time, and a refresh or closing the panel cancels a scan in progress. Run Insights reads Codex, Claude, and Gemini session files without modifying them. Configure non-default homes with `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and `skillops.insights.geminiHome`.
 
-Run Insights reads Codex, Claude, and Gemini session files without modifying them. Configure non-default homes with `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and `skillops.insights.geminiHome`.
+Sessions
+--------
 
-Resume Session
---------------
-
-Pick up a previous Codex or Claude conversation without hunting for its session ID:
+Start, resume, or fork a Codex or Claude conversation from the editor:
 
 ```text
 SkillOps
 → Codex or Claude
-→ Resume Session
+→ Sessions
+→ New Session, Resume Session, or Fork Session
 ```
 
-SkillOps lists the sessions recorded for the current workspace, most recent first. Each entry shows the task summary taken from the first user message, the skills invoked during the run, the last-modified time, the working directory, the short session ID, and — for Codex — total token usage. Search filters the list by task text, skill name, session ID, or working directory.
+Every launch lets you choose a **model** and an **access** level, and shows the exact command before it runs. The model list comes from Codex's local model cache (`~/.codex/models_cache.json`) or Claude's aliases (`sonnet`, `opus`, `haiku`, `opusplan`); any other model name can be typed, and **No model override** keeps your configured model. Access options range from keeping the session's saved settings, through asking before edits or reviewing requests automatically, to read-only inspection. The options that skip every check are marked dangerous.
 
-Selecting a session opens a new terminal in the session's recorded working directory and runs the resume command for that platform:
+**New Session** opens a terminal in the workspace straight away. It does not scan existing sessions.
 
 ```bash
-codex resume <session-id>      # Codex
-claude --resume <session-id>   # Claude
+codex [access] [--model <model>]
+claude [--model <model>] [access]
 ```
 
-If the recorded directory no longer exists, the workspace root is used instead. A session ID can also be copied to the clipboard rather than launched.
+**Resume Session** lists the sessions recorded for the current workspace, most recent first. Each entry shows the latest prompt as its task, the skills invoked, the time, the working directory, the short session ID, the model, and — for Codex — total token usage. Search filters by task text, skill name, session ID, or working directory. Resuming opens a terminal in the session's recorded working directory, or the workspace root if that directory no longer exists:
 
-Claude adds three quick actions that do not target a listed session:
+```bash
+codex [access] resume [--model <model>] <session-id>
+claude [--model <model>] [access] --resume <session-id>
+```
 
-- **Continue** — `claude --continue` resumes the most recent session in the working directory.
-- **Session picker** — `claude --resume` opens Claude's own interactive picker.
-- **Named session** — `claude -n "<name>"` starts a new named session.
+**Fork Session** lists sessions from every project and forks the chosen one into the current workspace, leaving the original unchanged:
 
-Sessions belonging to other projects, and Codex sessions without a resumable session ID, are ignored and reported as warnings. Session files are read only; the same `skillops.insights.codexHome` and `skillops.insights.claudeHome` settings locate non-default homes.
+```bash
+codex [access] fork --cd <workspace> [--model <model>] <session-id>
+claude [--model <model>] [access] --resume <session-id> --fork-session
+```
+
+A forked Codex session is labelled **Fork of** its parent and is listed in, and resumed from, its own project under its own ID. A Claude transcript that starts with another session's messages is labelled **Continued from** that session, because Claude does not record whether it was a fork. Codex subagent sessions are hidden; open their parent session instead. Session IDs are checked before any command reaches a terminal, and a session ID can also be copied to the clipboard.
+
+Claude's Resume Session adds three shortcuts that do not target a listed session:
+
+- **Continue Most Recent** — `claude --continue` resumes the newest session in the working directory.
+- **Open Claude Session Picker** — `claude --resume` opens Claude's own interactive picker.
+- **Resume Named Session** — `claude --resume "<name>"` resumes a session started with `claude -n <name>`.
+
+Sessions belonging to other projects (outside Fork), and Codex sessions without a resumable session ID, are ignored and reported as warnings. Session files are read only; the same `skillops.insights.codexHome` and `skillops.insights.claudeHome` settings locate non-default homes.
 
 Copy Skills
 -----------
@@ -213,18 +267,18 @@ Extension Verification
 Before publishing a new version, install the packaged VSIX in a clean Visual Studio Code profile and verify:
 
 ```text
-SkillOps → Codex → Create Skill
-SkillOps → Claude → Create Skill
-SkillOps → Claude → Show Run Insights
-SkillOps → Gemini → Create Skill
-SkillOps → Gemini → Show Run Insights
 SkillOps → Codex → Show Run Insights
-SkillOps → Codex → Resume Session
-SkillOps → Claude → Resume Session
+SkillOps → Codex → Sessions → New Session / Resume Session / Fork Session
+SkillOps → Codex → Skills → Create Skill / Validate Skills
+SkillOps → Claude → Show Run Insights
+SkillOps → Claude → Sessions → New Session / Resume Session / Fork Session
+SkillOps → Claude → Skills → Create Skill / Validate Skills
+SkillOps → Gemini → Show Run Insights
+SkillOps → Gemini → Skills → Create Skill / Validate Skills
 SkillOps → Copy Skills
 ```
 
-Also verify the Command Palette and Explorer context-menu entries, generated skill contents, duplicate handling, Run Insights states, session listing and terminal launch, skill copy conflict policies, supported themes, resizing, and keyboard navigation.
+Check every entry from both the Activity Bar view and the Explorer right-click menu, which must match, and from the Command Palette. Also verify generated skill contents, validation results in the Problems panel, duplicate handling, Run Insights states and metrics, model and access choices with the command preview, session listing and terminal launch, fork labels, skill copy conflict policies, supported themes, resizing, and keyboard navigation.
 
 Release
 -------

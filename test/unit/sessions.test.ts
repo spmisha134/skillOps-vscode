@@ -55,6 +55,7 @@ const settingsFor = (overrides: Partial<InsightsSettings>): InsightsSettings =>
 const codexSession = (overrides: Partial<CodexSession> = {}): CodexSession => ({
   resumeTarget: { sessionId: SESSION_ID, workingDirectory: '/work/project' },
   initialPrompt: 'Review the consumer rebalance path',
+  userPrompts: ['Review the consumer rebalance path'],
   skillNames: ['kafka-review'],
   lastModifiedMs: 1,
   sessionPath: '/sessions/a.jsonl',
@@ -90,10 +91,11 @@ describe('Codex session metadata', () => {
       ].join('\n'),
     );
 
-    expect(extractCodexSessionMetadata(events, `rollout-${SESSION_ID}.jsonl`)).toEqual({
+    expect(extractCodexSessionMetadata(events, `rollout-${SESSION_ID}.jsonl`)).toMatchObject({
       sessionId: SESSION_ID,
       workingDirectory: path.resolve('/work/project'),
       initialPrompt: 'Fix the rebalance bug',
+      isSubagent: false,
     });
   });
 
@@ -174,9 +176,10 @@ describe('Claude session discovery', () => {
     );
 
     expect(result.sessions).toHaveLength(1);
+    // The task is the latest meaningful prompt, matching Codex session titles.
     expect(result.sessions[0]).toMatchObject({
       resumeTarget: { sessionId: SESSION_ID, workingDirectory: projectRoot },
-      initialPrompt: 'Investigate the flaky consumer test',
+      initialPrompt: 'Follow up',
     });
     expect(result.warnings).toContain('Ignored 1 Claude session(s) belonging to other projects.');
   });
@@ -231,7 +234,8 @@ describe('resume commands', () => {
     expect(claudeResumeCommand(SESSION_ID)).toBe(`claude --resume ${SESSION_ID}`);
     expect(claudeContinueCommand()).toBe('claude --continue');
     expect(claudeSessionPickerCommand()).toBe('claude --resume');
-    expect(claudeNamedSessionCommand(' nightly build ')).toBe("claude -n 'nightly build'");
-    expect(claudeNamedSessionCommand("it's fine")).toBe(`claude -n 'it'\\''s fine'`);
+    // `claude -n` names a new session; a named session is resumed with --resume <name>.
+    expect(claudeNamedSessionCommand(' nightly build ')).toBe("claude --resume 'nightly build'");
+    expect(claudeNamedSessionCommand("it's fine")).toBe(`claude --resume 'it'\\''s fine'`);
   });
 });

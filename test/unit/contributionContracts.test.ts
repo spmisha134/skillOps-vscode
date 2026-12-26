@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Commands } from '../../src/constants.commands';
 import { INSIGHTS_CONFIG } from '../../src/insights/constants';
+import { type MenuEntry, SKILLOPS_MENU } from '../../src/menu/skillOpsMenu';
 
 interface ExtensionManifest {
   readonly displayName: string;
@@ -67,13 +68,7 @@ describe('VS Code contribution contracts', () => {
     }
   });
 
-  it('nests Explorer actions by platform while retaining palette commands', () => {
-    expect(manifest.contributes.submenus).toEqual([
-      { id: 'skillops.explorer', label: 'SkillOps' },
-      { id: 'skillops.explorer.codex', label: 'Codex' },
-      { id: 'skillops.explorer.claude', label: 'Claude' },
-      { id: 'skillops.explorer.gemini', label: 'Gemini' },
-    ]);
+  it('keeps the Explorer SkillOps menu identical to the shared menu and sidebar', () => {
     expect(manifest.contributes.menus['explorer/context']).toEqual([
       {
         submenu: 'skillops.explorer',
@@ -81,25 +76,46 @@ describe('VS Code contribution contracts', () => {
         group: 'skillops',
       },
     ]);
-    expect(manifest.contributes.menus['skillops.explorer']).toEqual([
-      { submenu: 'skillops.explorer.codex', group: 'platform@1' },
-      { submenu: 'skillops.explorer.claude', group: 'platform@2' },
-      { submenu: 'skillops.explorer.gemini', group: 'platform@3' },
-      { command: Commands.CopySkills, group: 'skills@1' },
+
+    const titles = new Map(
+      manifest.contributes.commands.map(({ command, title }) => [command, title] as const),
+    );
+    const labels = new Map(manifest.contributes.submenus.map(({ id, label }) => [id, label]));
+    const explorerEntries = (menuId: string): unknown[] =>
+      (manifest.contributes.menus[menuId] ?? []).map((item) =>
+        item.submenu
+          ? { label: labels.get(item.submenu), children: explorerEntries(item.submenu) }
+          : { label: titles.get(item.command!), command: item.command },
+      );
+    const sharedEntries = (entries: readonly MenuEntry[]): unknown[] =>
+      entries.map((entry) =>
+        entry.kind === 'group'
+          ? { label: entry.label, children: sharedEntries(entry.children) }
+          : { label: entry.label, command: entry.command },
+      );
+
+    expect(explorerEntries('skillops.explorer')).toEqual(sharedEntries(SKILLOPS_MENU));
+    // Every submenu is referenced by the shared menu, so none is orphaned.
+    const groupIds = (entries: readonly MenuEntry[]): string[] =>
+      entries.flatMap((entry) =>
+        entry.kind === 'group' ? [entry.id, ...groupIds(entry.children)] : [],
+      );
+    expect(manifest.contributes.submenus.map(({ id }) => id).sort()).toEqual(
+      ['skillops.explorer', ...groupIds(SKILLOPS_MENU)].sort(),
+    );
+  });
+
+  it('places Sessions and Skills under each provider like the IntelliJ plugin', () => {
+    const codex = SKILLOPS_MENU[0];
+    expect(codex?.kind === 'group' && codex.children.map((entry) => entry.label)).toEqual([
+      'Show Run Insights',
+      'Sessions',
+      'Skills',
     ]);
-    expect(manifest.contributes.menus['skillops.explorer.codex']).toEqual([
-      { command: Commands.CreateCodexSkill, group: 'actions@1' },
-      { command: Commands.ShowCodexRunInsights, group: 'actions@2' },
-      { command: Commands.ResumeCodexSession, group: 'actions@3' },
-    ]);
-    expect(manifest.contributes.menus['skillops.explorer.claude']).toEqual([
-      { command: Commands.CreateClaudeSkill, group: 'actions@1' },
-      { command: Commands.ShowClaudeRunInsights, group: 'actions@2' },
-      { command: Commands.ResumeClaudeSession, group: 'actions@3' },
-    ]);
-    expect(manifest.contributes.menus['skillops.explorer.gemini']).toEqual([
-      { command: Commands.CreateGeminiSkill, group: 'actions@1' },
-      { command: Commands.ShowGeminiRunInsights, group: 'actions@2' },
+    const gemini = SKILLOPS_MENU[2];
+    expect(gemini?.kind === 'group' && gemini.children.map((entry) => entry.label)).toEqual([
+      'Show Run Insights',
+      'Skills',
     ]);
   });
 
@@ -139,11 +155,13 @@ describe('VS Code contribution contracts', () => {
   });
 
   it('keeps the sidebar a static launcher without insights dependencies', () => {
-    const source = readFileSync('src/sidebar/skillOpsTree.ts', 'utf8');
-    expect(source).not.toContain('/insights/');
-    expect(source).not.toContain('buildInsightsReport');
-    expect(source).not.toContain('workspace.');
-    expect(source).toContain("'Show Run Insights'");
+    for (const file of ['src/sidebar/skillOpsTree.ts', 'src/menu/skillOpsMenu.ts']) {
+      const source = readFileSync(file, 'utf8');
+      expect(source).not.toContain('/insights/');
+      expect(source).not.toContain('buildInsightsReport');
+      expect(source).not.toContain('workspace.');
+    }
+    expect(readFileSync('src/sidebar/skillOpsTree.ts', 'utf8')).toContain('SKILLOPS_MENU');
   });
 
   it('keeps configuration defaults aligned with the runtime reader', () => {

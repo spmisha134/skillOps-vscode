@@ -16,10 +16,12 @@ npm ci
 
 SkillOps is a local-only VS Code extension that:
 
-1. creates repository-scoped skills for Codex, Claude Code, and Gemini CLI;
-2. displays local Codex run insights;
+1. creates and validates repository-scoped skills for Codex, Claude Code, and Gemini CLI;
+2. displays local Codex, Claude, and Gemini run insights;
 3. copies and converts skills between supported platforms;
-4. resumes local Codex and Claude sessions in a new terminal.
+4. starts, resumes, and forks local Codex and Claude sessions in a new terminal, with a chosen model and access level.
+
+It is kept at feature parity with the IntelliJ plugin (`skillOps-intellij`). When porting a feature, match its behaviour, labels, and messages unless VS Code has a native equivalent.
 
 Generated skills are created under:
 
@@ -31,7 +33,25 @@ Generated skills are created under:
 
 Generated content, naming, session parsing, metrics, warnings, and empty/error states are defined by the product requirements and focused tests. Implement them with native VS Code patterns.
 
-Skill validation, Claude/Gemini analytics, telemetry, cloud synchronization, hosted AI generation, accounts, and paid features are out of scope.
+Telemetry, cloud synchronization, hosted AI generation, accounts, and paid features are out of scope.
+
+## Menu Registration
+
+SkillOps has one menu, reached two ways: the Activity Bar **SkillOps** view and the Explorer right-click **SkillOps** submenu. They must stay identical, and match the IntelliJ plugin's `Tools → SkillOps` layout.
+
+- `src/menu/skillOpsMenu.ts` is the single definition. The sidebar tree is built from it.
+- The Explorer submenu is declared in `package.json` (`contributes.submenus` and `contributes.menus`). Change both files together.
+- `test/unit/contributionContracts.test.ts` fails when the two menus differ, a submenu is orphaned, or a command is registered in one place and not the other. Keep it passing; do not weaken it.
+- Every new command also needs a `Commands` constant, a `package.json` command with its `SkillOps: <Platform>` category and icon, and registration in `src/container.ts`.
+
+Every menu change, whether an entry comes, goes, moves, or is renamed, also updates:
+
+- `README.md`: the menu tree, the feature section, and the Extension Verification list;
+- `docs/product/PRODUCT_REQUIREMENTS.md`: the Menu section;
+- `docs/architecture/ARCHITECTURE.md`, when the structure changes;
+- `docs/development/RUNBOOK.md`: the clean-profile verification steps;
+- `CHANGELOG.md` and the release notes for the version (`docs/development/RELEASE_NOTES_<version>.md`);
+- the menu screenshots under `media/`, or a note in the release notes that they need retaking.
 
 ## Architecture Overview
 
@@ -63,37 +83,42 @@ Webview UI uses Lit custom elements and templates, scoped typed messages, explic
 
 ## Where to Look by Change Type
 
-| Change area                | Start here                                  |
-| -------------------------- | ------------------------------------------- |
-| Activation and composition | `src/extension.ts`, `src/container.ts`      |
-| Command implementations    | `src/commands/`                             |
-| Shared host utilities      | `src/system/`                               |
-| Activity Bar launcher      | `src/sidebar/`                              |
-| Skill generation behavior  | `src/skills/generation/skillGenerator.ts`   |
-| Skill domain models        | `src/skills/models/`                        |
-| Ordered write execution    | `src/skills/skillPlanExecutor.ts`           |
-| VS Code filesystem adapter | `src/skills/skillWriter.ts`                 |
-| Skill copy conversion      | `src/skills/copy/platformSkillConverter.ts` |
-| Skill copy orchestration   | `src/skills/copy/skillCopyService.ts`       |
-| Codex session resume       | `src/sessions/codexSessionService.ts`       |
-| Claude session resume      | `src/sessions/claudeSessionService.ts`      |
-| Resume command strings     | `src/sessions/resumeCommands.ts`            |
-| Generated templates        | `src/skills/templates/`                     |
-| Codex session discovery    | `src/insights/session/`                     |
-| JSONL parsing              | `src/insights/parser/`                      |
-| Token and rate-limit usage | `src/insights/usage/`                       |
-| Skill matching and metrics | `src/insights/analysis/`                    |
-| Run domain models          | `src/insights/models/`                      |
-| Report-building service    | `src/insights/insightsService.ts`           |
-| Skill Creation webview     | `src/webviews/skillCreation/`               |
-| Copy Skills webview        | `src/webviews/copySkills/`                  |
-| Resume Session webview     | `src/webviews/resumeSession/`               |
-| Shared webview HTML host   | `src/webviews/webviewHtml.ts`               |
-| Webview host and protocol  | `src/webviews/runInsights/`                 |
-| Browser applications       | `src/webviews/apps/`                        |
-| Product behavior           | `docs/product/PRODUCT_REQUIREMENTS.md`      |
-| Architecture               | `docs/architecture/ARCHITECTURE.md`         |
-| Build and release          | `docs/development/RUNBOOK.md`               |
+| Change area                | Start here                                                     |
+| -------------------------- | -------------------------------------------------------------- |
+| Activation and composition | `src/extension.ts`, `src/container.ts`                         |
+| Command implementations    | `src/commands/`                                                |
+| Shared host utilities      | `src/system/`                                                  |
+| Activity Bar launcher      | `src/sidebar/`                                                 |
+| Skill generation behavior  | `src/skills/generation/skillGenerator.ts`                      |
+| Skill domain models        | `src/skills/models/`                                           |
+| Ordered write execution    | `src/skills/skillPlanExecutor.ts`                              |
+| VS Code filesystem adapter | `src/skills/skillWriter.ts`                                    |
+| Skill copy conversion      | `src/skills/copy/platformSkillConverter.ts`                    |
+| Skill copy orchestration   | `src/skills/copy/skillCopyService.ts`                          |
+| SkillOps menu (both)       | `src/menu/skillOpsMenu.ts`, `package.json`                     |
+| Codex session resume       | `src/sessions/codexSessionService.ts`                          |
+| Claude session resume      | `src/sessions/claudeSessionService.ts`                         |
+| Session command strings    | `src/sessions/resumeCommands.ts`                               |
+| Model and access choices   | `src/sessions/permissions.ts`, `src/sessions/sessionModels.ts` |
+| Prompt filtering           | `src/sessions/codexPromptSummary.ts`, `src/insights/claude/`   |
+| Skill validation rules     | `src/skills/validation/`                                       |
+| Run Insights metrics table | `src/insights/presentation/`                                   |
+| Generated templates        | `src/skills/templates/`                                        |
+| Codex session discovery    | `src/insights/session/`                                        |
+| JSONL parsing              | `src/insights/parser/`                                         |
+| Token and rate-limit usage | `src/insights/usage/`                                          |
+| Skill matching and metrics | `src/insights/analysis/`                                       |
+| Run domain models          | `src/insights/models/`                                         |
+| Report-building service    | `src/insights/insightsService.ts`                              |
+| Skill Creation webview     | `src/webviews/skillCreation/`                                  |
+| Copy Skills webview        | `src/webviews/copySkills/`                                     |
+| Resume Session webview     | `src/webviews/resumeSession/`                                  |
+| Shared webview HTML host   | `src/webviews/webviewHtml.ts`                                  |
+| Webview host and protocol  | `src/webviews/runInsights/`                                    |
+| Browser applications       | `src/webviews/apps/`                                           |
+| Product behavior           | `docs/product/PRODUCT_REQUIREMENTS.md`                         |
+| Architecture               | `docs/architecture/ARCHITECTURE.md`                            |
+| Build and release          | `docs/development/RUNBOOK.md`                                  |
 
 ## Module Structure
 
@@ -101,7 +126,8 @@ Webview UI uses Lit custom elements and templates, scoped typed messages, explic
 src/
   commands/     VS Code command classes
   insights/     Codex Run Insights domain and services
-  sessions/     Codex and Claude session resume domain
+  menu/         the shared SkillOps menu definition
+  sessions/     Codex and Claude session domain (new, resume, fork)
   sidebar/      static Activity Bar launcher
   skills/       skill creation and cross-platform copy domain
   system/       focused extension-host utilities
@@ -174,7 +200,8 @@ Before publishing, install the VSIX in a clean VS Code profile and complete `doc
 - Keep activation thin and domain transformations deterministic.
 - Never overwrite an existing skill.
 - Never write outside the selected workspace during skill creation.
-- Codex session access is read-only.
+- Codex, Claude, and Gemini session access is read-only.
+- Validate session IDs before building any terminal command, and sanitize model and access values from webviews.
 - Treat JSONL and all webview values as untrusted.
 - Keep the webview offline with a strict Content Security Policy and nonce-protected scripts.
 - Do not log prompts, session contents, secrets, or complete local paths.

@@ -22,9 +22,12 @@ export const SESSION_MESSAGES = {
     `Ignored ${total} Codex session(s) belonging to other projects.`,
   unresolvableCodex: (total: number) =>
     `Ignored ${total} Codex session(s) without a resumable session ID.`,
+  hiddenCodexSubagents: (total: number) =>
+    `Hid ${total} Codex subagent session(s); open their parent session instead.`,
   unrelatedClaude: (total: number) =>
     `Ignored ${total} Claude session(s) belonging to other projects.`,
   noSessions: (platform: string) => `No ${platform} sessions were found for this workspace.`,
+  noForkableSessions: (platform: string) => `No ${platform} sessions were found to fork.`,
   launchFailed: (platform: string, detail: string) =>
-    `Could not resume the ${platform} session: ${detail}`,
+    `Could not open the ${platform} session: ${detail}`,
 } as const;

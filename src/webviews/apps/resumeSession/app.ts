@@ -4,6 +4,7 @@ import type {
   ResumeSessionExtensionMessage,
   ResumeSessionViewModel,
   ResumeSessionWebviewMessage,
+  SessionChoices,
   SessionViewModel,
 } from '../../resumeSession/protocol';
 import { RESUME_SESSION_MESSAGE } from '../../resumeSession/protocol';
@@ -13,9 +14,13 @@ interface VsCodeApi {
 }
 
 const matches = (session: SessionViewModel, query: string): boolean =>
-  [session.task, session.sessionId, session.workingDirectory, session.skills.join(' ')].some(
-    (value) => value.toLowerCase().includes(query),
-  );
+  [
+    session.task,
+    session.sessionId,
+    session.workingDirectory,
+    session.skills.join(' '),
+    session.relation?.sessionId ?? '',
+  ].some((value) => value.toLowerCase().includes(query));
 
 export class ResumeSessionApp extends LitElement {
   static override properties = {
@@ -25,6 +30,7 @@ export class ResumeSessionApp extends LitElement {
     namedSession: { state: true },
     busy: { state: true },
     error: { state: true },
+    operation: { state: true },
   };
 
   declare private model: ResumeSessionViewModel | undefined;
@@ -33,6 +39,8 @@ export class ResumeSessionApp extends LitElement {
   declare private namedSession: string;
   declare private busy: boolean;
   declare private error: string | undefined;
+  declare private operation: 'resume' | 'fork';
+  private choiceTimer: ReturnType<typeof setTimeout> | undefined;
   private vscode: VsCodeApi | undefined;
 
   constructor() {
@@ -41,6 +49,7 @@ export class ResumeSessionApp extends LitElement {
     this.query = '';
     this.namedSession = '';
     this.busy = false;
+    this.operation = 'resume';
   }
 
   override createRenderRoot(): HTMLElement {
@@ -66,6 +75,7 @@ export class ResumeSessionApp extends LitElement {
     switch (message.type) {
       case RESUME_SESSION_MESSAGE.loading:
         this.platformName = message.platformName;
+        this.operation = message.operation;
         this.busy = true;
         this.error = undefined;
         break;
@@ -74,6 +84,7 @@ export class ResumeSessionApp extends LitElement {
         this.error = undefined;
         this.model = message.value;
         this.platformName = message.value.platformName;
+        this.operation = message.value.operation;
         break;
       case RESUME_SESSION_MESSAGE.error:
         this.busy = false;
@@ -89,7 +100,8 @@ export class ResumeSessionApp extends LitElement {
         ${
           this.error == null
             ? html`<section class="loading" aria-busy="true">
-                <span class="spinner"></span>Scanning local ${this.platformName} sessions…
+                <span class="spinner"></span>Scanning local ${this.platformName}
+                sessions${this.operation === 'fork' ? ' from every project' : ''}…
               </section>`
             : html`<div class="message message--error" role="alert">${this.error}</div>`
         }
@@ -101,8 +113,15 @@ export class ResumeSessionApp extends LitElement {
       <main>
         <header>
           <p class="eyebrow">SkillOps · ${model.workspaceName}</p>
-          <h1>Resume ${model.platformName} Session</h1>
-          <p>Pick a local session and continue it in a new terminal.</p>
+          <h1>${this.verb()} ${model.platformName} Session</h1>
+          <p>
+            ${
+              model.operation === 'fork'
+                ? html`Pick a session from any project and fork it into
+                    <code>${model.targetProject}</code>. The original session is left unchanged.`
+                : 'Pick a local session and continue it in a new terminal.'
+            }
+          </p>
         </header>
         ${this.error == null ? nothing : html`<div class="message message--error" role="alert">${this.error}</div>`}
         ${
@@ -114,7 +133,7 @@ export class ResumeSessionApp extends LitElement {
               </div>`
             : nothing
         }
-        ${this.renderQuickActions(model.quickActions)}
+        ${this.renderChoices(model)} ${this.renderQuickActions(model.quickActions)}
         <section class="toolbar">
           <input
             name="query"
@@ -140,6 +159,68 @@ export class ResumeSessionApp extends LitElement {
         }
       </main>
     `;
+  }
+
+  private renderChoices(model: ResumeSessionViewModel): TemplateResult {
+    const selected = model.permissionOptions.find(
+      (option) => option.mode === model.choices.permissionMode,
+    );
+    return html`
+      <section class="choices">
+        <label class="choice">
+          <span class="choice__label">Model</span>
+          <input
+            name="model"
+            type="text"
+            list="model-suggestions"
+            placeholder="No model override"
+            .value=${model.choices.modelName}
+            @input=${(event: Event) =>
+              this.sendChoices(
+                { ...model.choices, modelName: (event.target as HTMLInputElement).value },
+                true,
+              )}
+          />
+          <datalist id="model-suggestions">
+            ${model.modelSuggestions.map((name) => html`<option value=${name}></option>`)}
+          </datalist>
+        </label>
+        <label class="choice">
+          <span class="choice__label">Access</span>
+          <select
+            name="permissionMode"
+            @change=${(event: Event) =>
+              this.sendChoices({
+                ...model.choices,
+                permissionMode: (event.target as HTMLSelectElement).value,
+              })}
+          >
+            ${model.permissionOptions.map(
+              (option) =>
+                html`<option
+                  value=${option.mode}
+                  ?selected=${option.mode === model.choices.permissionMode}
+                >
+                  ${option.label}
+                </option>`,
+            )}
+          </select>
+          <span class="choice__detail">${selected?.description ?? ''}</span>
+        </label>
+      </section>
+    `;
+  }
+
+  private sendChoices(choices: SessionChoices, debounce = false): void {
+    clearTimeout(this.choiceTimer);
+    const send = (): void =>
+      this.vscode?.postMessage({ type: RESUME_SESSION_MESSAGE.choices, choices });
+    if (debounce) this.choiceTimer = setTimeout(send, 250);
+    else send();
+  }
+
+  private verb(): string {
+    return this.operation === 'fork' ? 'Fork' : 'Resume';
   }
 
   private renderQuickActions(
@@ -206,10 +287,20 @@ export class ResumeSessionApp extends LitElement {
     return html`
       <li class="session">
         <div class="session__body">
-          <p class="session__task">${session.task}</p>
+          <p class="session__task">
+            ${
+              session.relation
+                ? html`<span class="badge" title=${session.relation.sessionId}
+                    >${session.relation.label}</span
+                  >`
+                : nothing
+            }${session.task}
+          </p>
           <p class="session__meta">
             ${[
               session.shortId,
+              this.operation === 'fork' ? session.projectName : undefined,
+              session.modelName,
               session.updated,
               session.skills.join(', ') || 'No skill',
               session.tokens,
@@ -218,18 +309,18 @@ export class ResumeSessionApp extends LitElement {
               .join(' · ')}
           </p>
           <p class="session__directory">${session.workingDirectory}</p>
-          <code>${session.resumeCommand}</code>
+          <code>${session.command}</code>
         </div>
         <div class="session__actions">
           <button
             type="button"
             @click=${() =>
               this.vscode?.postMessage({
-                type: RESUME_SESSION_MESSAGE.resume,
+                type: RESUME_SESSION_MESSAGE.launch,
                 sessionId: session.sessionId,
               })}
           >
-            Resume
+            ${this.verb()}
           </button>
           <button
             type="button"

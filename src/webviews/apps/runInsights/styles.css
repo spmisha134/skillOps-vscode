@@ -752,3 +752,61 @@ body.vscode-high-contrast-light .state-card__illustration span {
     box-shadow: none;
   }
 }
+
+.relation-badge {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--gl-border);
+  border-radius: 999px;
+  color: var(--vscode-descriptionForeground);
+  font-size: var(--gl-font-sm);
+  font-weight: 600;
+}
+
+.run__prompts {
+  padding: 1.6rem 2rem 0;
+}
+
+.run__prompt-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.8rem 0 0;
+  padding-left: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.metrics-table {
+  padding: 1.6rem 2rem 2rem;
+}
+
+.metrics-table table {
+  width: 100%;
+  margin-top: 0.8rem;
+  border-collapse: collapse;
+  font-size: var(--gl-font-sm);
+}
+
+.metrics-table th,
+.metrics-table td {
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--gl-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.metrics-table thead th {
+  color: var(--vscode-descriptionForeground);
+  font-weight: 600;
+}
+
+.metrics-table tbody th {
+  font-weight: 600;
+}
+
+.metrics-table__value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.metrics-table__explanation {
+  color: var(--vscode-descriptionForeground);
+}

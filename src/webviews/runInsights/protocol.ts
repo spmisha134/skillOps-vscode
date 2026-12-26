@@ -5,6 +5,14 @@ export interface MetricViewModel {
   readonly value: string;
 }
 
+/** A metrics-table row: what was measured, its value, and what it means. */
+export interface MetricRowViewModel {
+  readonly section: string;
+  readonly name: string;
+  readonly value: string;
+  readonly explanation: string;
+}
+
 export interface NoteViewModel {
   readonly warning: string;
   readonly advice: string;
@@ -20,8 +28,14 @@ export interface RunViewModel {
   readonly shortSessionId?: string;
   /** Absent when the platform has no supported resume command. */
   readonly resumeCommand?: string;
+  /** "Fork of …" or "Continued from …" when the session derives from another one. */
+  readonly relation?: string;
   readonly tokens: readonly MetricViewModel[];
   readonly efficiency: readonly MetricViewModel[];
+  /** Full metrics table with explanations; optional so older payloads still render. */
+  readonly metrics?: readonly MetricRowViewModel[];
+  /** Meaningful prompts in recorded order. */
+  readonly prompts?: readonly string[];
   readonly notes: readonly NoteViewModel[];
 }
 

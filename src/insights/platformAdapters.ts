@@ -1,5 +1,6 @@
 import { promises as fs } from 'node:fs';
-import path from 'node:path';
+import { claudeResumeTarget } from '../sessions/claudeResumeTarget';
+import { codexPrompts } from '../sessions/codexPromptSummary';
 import { extractCodexSessionMetadata } from '../sessions/codexSessionMetadata';
 import { belongsToProject } from './analysis/projectSessionMatcher';
 import { invocationCommand, matchSkills, recordedSkillNames } from './analysis/skillUsageMatcher';
@@ -8,6 +9,7 @@ import {
   claudeBelongsToProject,
   claudeSkillData,
   claudeSubagentFiles,
+  claudeUserTexts,
   extractClaudeUsage,
   scanClaudeSessions,
 } from './claude/claudeInsights';
@@ -23,7 +25,7 @@ import type { EfficiencySummary } from './models/insight';
 import type { SessionFile } from './models/session';
 import type { InsightsSettings } from './models/settings';
 import type { TokenUsage } from './models/tokenUsage';
-import { asString, parseJsonl } from './parser/jsonlParser';
+import { InsightsCancelledError, asString, parseJsonlFile } from './parser/jsonlParser';
 import { scanSessions } from './session/codexSessionScanner';
 import { extractTokenUsage } from './usage/tokenUsageExtractor';
 
@@ -51,6 +53,10 @@ export interface Activity {
 export interface SessionIdentity {
   readonly sessionId?: string;
   readonly workingDirectory?: string;
+  readonly forkedFromSessionId?: string;
+  readonly continuedFromSessionId?: string;
+  /** Codex subagent sessions belong inside their parent session and are not listed. */
+  readonly isSubagent?: boolean;
 }
 
 export interface PlatformAdapter {
@@ -59,6 +65,7 @@ export interface PlatformAdapter {
   ): Promise<{ files: readonly ScannedSession[]; warnings: readonly string[] }>;
   parseSession(
     session: ScannedSession,
+    signal?: AbortSignal,
   ): Promise<{ session: ScannedSession; parsed: ParsedSession }>;
   belongsToProject(
     session: ScannedSession,
@@ -70,6 +77,8 @@ export interface PlatformAdapter {
   activity(events: readonly RawEvent[]): Activity | undefined;
   adjustEfficiency(tokenUsage: TokenUsage | undefined): Partial<EfficiencySummary> | undefined;
   sessionIdentity(session: ScannedSession, events: readonly RawEvent[]): SessionIdentity;
+  /** Meaningful prompts in recorded order. */
+  prompts(events: readonly RawEvent[]): readonly string[];
 }
 
 const errorMessage = (error: unknown): string =>
@@ -77,10 +86,12 @@ const errorMessage = (error: unknown): string =>
 
 const readAndParse = async <T extends ScannedSession>(
   session: T,
+  signal?: AbortSignal,
 ): Promise<{ session: T; parsed: ParsedSession }> => {
   try {
-    return { session, parsed: parseJsonl(await fs.readFile(session.path, 'utf8')) };
+    return { session, parsed: await parseJsonlFile(session.path, signal) };
   } catch (error) {
+    if (error instanceof InsightsCancelledError) throw error;
     return {
       session,
       parsed: {
@@ -93,6 +104,7 @@ const readAndParse = async <T extends ScannedSession>(
 
 const readAndParseClaudeSession = async <T extends ScannedSession>(
   session: T,
+  signal?: AbortSignal,
 ): Promise<{ session: T; parsed: ParsedSession }> => {
   const subagents = await claudeSubagentFiles(session.path);
   const results = await Promise.all(
@@ -100,10 +112,11 @@ const readAndParseClaudeSession = async <T extends ScannedSession>(
       try {
         return {
           file,
-          parsed: parseJsonl(await fs.readFile(file, 'utf8')),
+          parsed: await parseJsonlFile(file, signal),
           size: (await fs.stat(file)).size,
         };
       } catch (error) {
+        if (error instanceof InsightsCancelledError) throw error;
         return {
           file,
           parsed: {
@@ -145,8 +158,11 @@ const codexAdapter: PlatformAdapter = {
     return {
       sessionId: metadata?.sessionId,
       workingDirectory: metadata?.workingDirectory,
+      forkedFromSessionId: metadata?.forkedFromSessionId,
+      isSubagent: metadata?.isSubagent,
     };
   },
+  prompts: codexPrompts,
 };
 
 const claudeAdapter: PlatformAdapter = {
@@ -169,10 +185,15 @@ const claudeAdapter: PlatformAdapter = {
       reasoningOutputPercent: undefined,
     };
   },
-  sessionIdentity: (session, events) => ({
-    sessionId: firstPayloadString(events, 'sessionId') ?? path.basename(session.fileName, '.jsonl'),
-    workingDirectory: firstPayloadString(events, 'cwd'),
-  }),
+  sessionIdentity: (session, events) => {
+    const target = claudeResumeTarget(events, session.fileName);
+    return {
+      sessionId: target?.sessionId,
+      workingDirectory: target?.workingDirectory,
+      continuedFromSessionId: target?.continuedFromSessionId,
+    };
+  },
+  prompts: claudeUserTexts,
 };
 
 const geminiAdapter: PlatformAdapter = {
@@ -187,6 +208,7 @@ const geminiAdapter: PlatformAdapter = {
     sessionId: firstPayloadString(events, 'sessionId'),
     workingDirectory: session.projectRoot,
   }),
+  prompts: () => [],
 };
 
 export const PLATFORM_ADAPTERS: Readonly<Record<InsightsPlatform, PlatformAdapter>> = {

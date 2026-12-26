@@ -8,16 +8,20 @@ src/
   container.ts                 command/provider lifecycle composition
   constants.commands.ts        typed command identifiers
   commands/                    VS Code command classes
+  menu/skillOpsMenu.ts         the one SkillOps menu (sidebar and Explorer)
+  sessions/                    session discovery, permissions, models, commands
   skills/
     models/                    skill and generation models
     generation/                normalization, paths, deterministic plans
     templates/                 generated skill assets
     skillInput.ts              VS Code input flow
     skillWriter.ts             workspace filesystem boundary
+    validation/                provider-aware skill rules and summaries
   insights/
     models/                    events, sessions, usage, reports, settings
-    parser/                    partially readable JSONL parsing
-    usage/                     token and rate-limit extraction
+    parser/                    streaming, cancellable JSONL parsing
+    usage/                     token, context, rate-limit, and credit extraction
+    presentation/              metrics table and local-time formatting
     analysis/                  project matching, skill matching, efficiency
     session/                   Codex session discovery and skill catalog
     claude/                    Claude scanning, matching, usage, and activity
@@ -58,7 +62,15 @@ The container composes commands and long-lived webview providers. Business domai
 
 Skills and insights do not import commands or webview code. Cross-domain lifecycle coordination belongs in `src/container.ts`.
 
-The Activity Bar container hosts a static native tree that groups actions under Codex, Claude, and Gemini. Creating or resolving the tree performs no session I/O. Session discovery starts only after the user invokes **Show Run Insights**.
+The Activity Bar container hosts a static native tree built from `src/menu/skillOpsMenu.ts`, which groups actions under Codex, Claude, and Gemini with Sessions and Skills submenus. The Explorer right-click `SkillOps` submenu in `package.json` mirrors the same definition, and `test/unit/contributionContracts.test.ts` fails if the two differ. Creating or resolving the tree performs no session I/O. Session discovery starts only after the user invokes a session or insights action.
+
+## Sessions
+
+`sessions/` is pure apart from `sessionTerminal.ts`. `permissions.ts` maps access modes to CLI arguments and labels, `resumeCommands.ts` builds every new, resume, fork, and shortcut command and rejects non-UUID session IDs, `sessionModels.ts` reads the Codex model cache, and `codexPromptSummary.ts` filters agent-injected prompts. The Resume and Fork panels share one provider per platform and operation; it keeps the last scan and rebuilds commands when the model or access choice changes, without rescanning. Webview choices are sanitized before use. New Session uses two Quick Picks and never scans sessions.
+
+## Skill validation
+
+`skills/validation/` holds one function per rule, in the IntelliJ order and wording, over files loaded once per skill. `commands/validateSkills.ts` owns the picker, the summary message, and a `skillops` diagnostic collection; Create Skill calls the same reporter after writing.
 
 ## Skill creation
 
@@ -78,7 +90,7 @@ The extension host reads configured Codex, Claude, and Gemini homes without modi
 
 Run Insights has an explicit protocol, registration descriptor, provider, and app. `RunInsightsWebviewProvider` owns only panel lifecycle, asset resolution, refresh scheduling, and typed messaging. It loads packaged HTML, CSS, and JavaScript files from `dist/webview`; no browser application code is embedded in the extension host.
 
-The provider creates or reveals one panel before starting asynchronous discovery. Refresh requests are sequenced, so results from an older scan cannot replace a newer report. The Lit app owns the selected skill and run and preserves both while they remain present in refreshed data.
+The provider creates or reveals one panel before starting asynchronous discovery. Refresh requests are sequenced, so results from an older scan cannot replace a newer report, and each refresh aborts the previous scan through an `AbortSignal` that the streaming parser checks between lines. `insightsService.ts` analyzes at most four transcripts at a time and keeps only each run's derived insight, so memory is bounded by the concurrency limit rather than the scan limit. The Lit app owns the selected skill and run and preserves both while they remain present in refreshed data.
 
 The browser application is a Lit custom element and owns selectors and visual state. It has no filesystem or network access. Lit escapes interpolated untrusted values, and the document enforces a strict Content Security Policy with a nonce-protected local script.
 

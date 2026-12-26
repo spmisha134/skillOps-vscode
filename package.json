@@ -2,7 +2,7 @@
   "name": "skillops",
   "displayName": "SkillOps",
   "description": "Create repository-scoped AI skills and inspect local Codex, Claude, and Gemini run usage.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "spmisha134",
   "icon": "media/skillops.png",
   "license": "Apache-2.0",
@@ -43,6 +43,15 @@
         }
       },
       {
+        "command": "skillops.validateCodexSkills",
+        "title": "Validate Skills",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
         "command": "skillops.createClaudeSkill",
         "title": "Create Skill",
         "category": "SkillOps: Claude",
@@ -52,8 +61,26 @@
         }
       },
       {
+        "command": "skillops.validateClaudeSkills",
+        "title": "Validate Skills",
+        "category": "SkillOps: Claude",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
         "command": "skillops.createGeminiSkill",
         "title": "Create Skill",
+        "category": "SkillOps: Gemini",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.validateGeminiSkills",
+        "title": "Validate Skills",
         "category": "SkillOps: Gemini",
         "icon": {
           "light": "media/skillops.png",
@@ -88,6 +115,15 @@
         }
       },
       {
+        "command": "skillops.newCodexSession",
+        "title": "New Session",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
         "command": "skillops.resumeCodexSession",
         "title": "Resume Session",
         "category": "SkillOps: Codex",
@@ -97,8 +133,35 @@
         }
       },
       {
+        "command": "skillops.forkCodexSession",
+        "title": "Fork Session",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.newClaudeSession",
+        "title": "New Session",
+        "category": "SkillOps: Claude",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
         "command": "skillops.resumeClaudeSession",
         "title": "Resume Session",
+        "category": "SkillOps: Claude",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.forkClaudeSession",
+        "title": "Fork Session",
         "category": "SkillOps: Claude",
         "icon": {
           "light": "media/skillops.png",
@@ -131,6 +194,26 @@
       {
         "id": "skillops.explorer.gemini",
         "label": "Gemini"
+      },
+      {
+        "id": "skillops.explorer.codex.sessions",
+        "label": "Sessions"
+      },
+      {
+        "id": "skillops.explorer.codex.skills",
+        "label": "Skills"
+      },
+      {
+        "id": "skillops.explorer.claude.sessions",
+        "label": "Sessions"
+      },
+      {
+        "id": "skillops.explorer.claude.skills",
+        "label": "Skills"
+      },
+      {
+        "id": "skillops.explorer.gemini.skills",
+        "label": "Skills"
       }
     ],
     "viewsContainers": {
@@ -179,40 +262,98 @@
       ],
       "skillops.explorer.codex": [
         {
-          "command": "skillops.createCodexSkill",
+          "command": "skillops.showRunInsights",
           "group": "actions@1"
         },
         {
-          "command": "skillops.showRunInsights",
+          "submenu": "skillops.explorer.codex.sessions",
           "group": "actions@2"
         },
         {
-          "command": "skillops.resumeCodexSession",
+          "submenu": "skillops.explorer.codex.skills",
           "group": "actions@3"
         }
       ],
       "skillops.explorer.claude": [
         {
-          "command": "skillops.createClaudeSkill",
+          "command": "skillops.showClaudeRunInsights",
           "group": "actions@1"
         },
         {
-          "command": "skillops.showClaudeRunInsights",
+          "submenu": "skillops.explorer.claude.sessions",
           "group": "actions@2"
         },
         {
-          "command": "skillops.resumeClaudeSession",
+          "submenu": "skillops.explorer.claude.skills",
           "group": "actions@3"
         }
       ],
       "skillops.explorer.gemini": [
         {
-          "command": "skillops.createGeminiSkill",
+          "command": "skillops.showGeminiRunInsights",
           "group": "actions@1"
         },
         {
-          "command": "skillops.showGeminiRunInsights",
-          "group": "actions@2"
+          "submenu": "skillops.explorer.gemini.skills",
+          "group": "actions@3"
+        }
+      ],
+      "skillops.explorer.codex.sessions": [
+        {
+          "command": "skillops.newCodexSession",
+          "group": "sessions@1"
+        },
+        {
+          "command": "skillops.resumeCodexSession",
+          "group": "sessions@2"
+        },
+        {
+          "command": "skillops.forkCodexSession",
+          "group": "sessions@3"
+        }
+      ],
+      "skillops.explorer.claude.sessions": [
+        {
+          "command": "skillops.newClaudeSession",
+          "group": "sessions@1"
+        },
+        {
+          "command": "skillops.resumeClaudeSession",
+          "group": "sessions@2"
+        },
+        {
+          "command": "skillops.forkClaudeSession",
+          "group": "sessions@3"
+        }
+      ],
+      "skillops.explorer.codex.skills": [
+        {
+          "command": "skillops.createCodexSkill",
+          "group": "skills@1"
+        },
+        {
+          "command": "skillops.validateCodexSkills",
+          "group": "skills@2"
+        }
+      ],
+      "skillops.explorer.claude.skills": [
+        {
+          "command": "skillops.createClaudeSkill",
+          "group": "skills@1"
+        },
+        {
+          "command": "skillops.validateClaudeSkills",
+          "group": "skills@2"
+        }
+      ],
+      "skillops.explorer.gemini.skills": [
+        {
+          "command": "skillops.createGeminiSkill",
+          "group": "skills@1"
+        },
+        {
+          "command": "skillops.validateGeminiSkills",
+          "group": "skills@2"
         }
       ]
     },
@@ -236,9 +377,9 @@
         },
         "skillops.insights.maxSessionsToScan": {
           "type": "integer",
-          "default": 200,
+          "default": 250,
           "minimum": 1,
-          "description": "Maximum recent Codex JSONL sessions to inspect."
+          "description": "Maximum recent session files to inspect per provider."
         },
         "skillops.insights.autoRefreshEnabled": {
           "type": "boolean",

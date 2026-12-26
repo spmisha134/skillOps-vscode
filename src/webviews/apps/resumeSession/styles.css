@@ -267,3 +267,51 @@ body.vscode-high-contrast .message,
 body.vscode-high-contrast-light .message {
   background: var(--vscode-editor-background);
 }
+
+.choices {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(200px, 1fr) minmax(260px, 2fr);
+  margin-bottom: 20px;
+}
+
+.choice {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.choice__label {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.choice__detail {
+  color: var(--vscode-descriptionForeground);
+  font-size: 12px;
+}
+
+select {
+  box-sizing: border-box;
+  border: 1px solid var(--vscode-dropdown-border, transparent);
+  padding: 6px 8px;
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  font: inherit;
+}
+
+select:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.badge {
+  display: inline-block;
+  margin-right: 8px;
+  border: 1px solid var(--vscode-badge-background);
+  padding: 0 6px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  font-size: 11px;
+  font-weight: 600;
+}

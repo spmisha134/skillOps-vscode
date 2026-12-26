@@ -3,11 +3,18 @@ import { Uri as VscodeUri, ViewColumn, env, window } from 'vscode';
 import { PLATFORM_NAMES } from '../../insights/platform';
 import { normalizeSettings } from '../../insights/settings/insightsSettings';
 import { readInsightsSettings } from '../../insights/settings/vscodeInsightsSettings';
-import { findClaudeProjectSessions } from '../../sessions/claudeSessionService';
-import { findCodexProjectSessions } from '../../sessions/codexSessionService';
+import {
+  findClaudeForkableSessions,
+  findClaudeProjectSessions,
+} from '../../sessions/claudeSessionService';
+import {
+  findCodexForkableSessions,
+  findCodexProjectSessions,
+} from '../../sessions/codexSessionService';
 import { SESSION_MESSAGES } from '../../sessions/constants';
-import { claudeNamedSessionCommand } from '../../sessions/resumeCommands';
+import type { ClaudeSession, CodexSession } from '../../sessions/models';
 import { launchSessionTerminal, resolveWorkingDirectory } from '../../sessions/sessionTerminal';
+import { CLAUDE_MODEL_ALIASES, loadCodexModelCatalog } from '../../sessions/sessionModels';
 import { renderWebviewHtml } from '../webviewHtml';
 import type {
   QuickActionId,
@@ -15,9 +22,17 @@ import type {
   ResumeSessionPlatform,
   ResumeSessionViewModel,
   ResumeSessionWebviewMessage,
+  SessionChoices,
+  SessionOperation,
 } from './protocol';
 import { RESUME_SESSION_MESSAGE } from './protocol';
-import { quickActionsFor, resumeCommandFor, toResumeSessionViewModel } from './viewModelMapper';
+import {
+  DEFAULT_CHOICES,
+  quickActionCommand,
+  sanitizeChoices,
+  sessionCommandFor,
+  toResumeSessionViewModel,
+} from './viewModelMapper';
 
 const ASSETS = {
   template: 'resume-session.html',
@@ -25,20 +40,29 @@ const ASSETS = {
   script: 'resume-session.js',
 } as const;
 
+interface ScanResult {
+  readonly sessions: readonly (CodexSession | ClaudeSession)[];
+  readonly warnings: readonly string[];
+  readonly baseModels: readonly string[];
+}
+
 /**
- * Dedicated Resume Session screen, one panel per platform, so sessions are
- * browsed on a real screen instead of the Quick Pick search UI.
+ * Dedicated Resume or Fork Session screen, one panel per platform and operation, so
+ * sessions are browsed on a real screen instead of the Quick Pick search UI.
  */
 export class ResumeSessionWebviewProvider implements Disposable {
   private panel: WebviewPanel | undefined;
   private panelDisposables: Disposable[] = [];
   private target: WorkspaceFolder | undefined;
+  private scan: ScanResult | undefined;
+  private choices: SessionChoices = DEFAULT_CHOICES;
   private viewModel: ResumeSessionViewModel | undefined;
   private requestSequence = 0;
 
   constructor(
     private readonly extensionUri: Uri,
     private readonly platform: ResumeSessionPlatform,
+    private readonly operation: SessionOperation = 'resume',
   ) {}
 
   async show(target: WorkspaceFolder): Promise<void> {
@@ -50,7 +74,7 @@ export class ResumeSessionWebviewProvider implements Disposable {
     }
 
     const panel = window.createWebviewPanel(
-      `skillops.resumeSession.${this.platform}`,
+      `skillops.${this.operation}Session.${this.platform}`,
       this.panelTitle(),
       ViewColumn.Active,
       {
@@ -89,8 +113,12 @@ export class ResumeSessionWebviewProvider implements Disposable {
       case RESUME_SESSION_MESSAGE.refresh:
         void this.refresh();
         break;
-      case RESUME_SESSION_MESSAGE.resume:
-        void this.resume(message.sessionId);
+      case RESUME_SESSION_MESSAGE.choices:
+        this.choices = sanitizeChoices(this.platform, message.choices);
+        void this.republish();
+        break;
+      case RESUME_SESSION_MESSAGE.launch:
+        void this.launchSession(message.sessionId);
         break;
       case RESUME_SESSION_MESSAGE.quickAction:
         void this.runQuickAction(message.action, message.name);
@@ -112,27 +140,13 @@ export class ResumeSessionWebviewProvider implements Disposable {
       type: RESUME_SESSION_MESSAGE.loading,
       requestId,
       platformName: PLATFORM_NAMES[this.platform],
+      operation: this.operation,
     });
     try {
-      const projectRoot = target.uri.fsPath;
-      const settings = normalizeSettings(readInsightsSettings());
-      const result =
-        this.platform === 'codex'
-          ? await findCodexProjectSessions(projectRoot, settings)
-          : await findClaudeProjectSessions(projectRoot, settings);
+      const scan = await this.scanSessions(target.uri.fsPath);
       if (requestId !== this.requestSequence) return;
-      this.viewModel = toResumeSessionViewModel(
-        this.platform,
-        target.name,
-        projectRoot,
-        result.sessions,
-        result.warnings,
-      );
-      await this.post({
-        type: RESUME_SESSION_MESSAGE.sessions,
-        requestId,
-        value: this.viewModel,
-      });
+      this.scan = scan;
+      await this.publish(requestId);
     } catch (error) {
       if (requestId !== this.requestSequence) return;
       await this.post({
@@ -145,39 +159,92 @@ export class ResumeSessionWebviewProvider implements Disposable {
     }
   }
 
-  private async resume(sessionId: string): Promise<void> {
+  private async scanSessions(projectRoot: string): Promise<ScanResult> {
+    const settings = normalizeSettings(readInsightsSettings());
+    if (this.platform === 'codex') {
+      const [result, catalog] = await Promise.all([
+        this.operation === 'fork'
+          ? findCodexForkableSessions(projectRoot, settings)
+          : findCodexProjectSessions(projectRoot, settings),
+        loadCodexModelCatalog(settings.codexHomePath),
+      ]);
+      return { ...result, baseModels: catalog.modelNames };
+    }
+    const result =
+      this.operation === 'fork'
+        ? await findClaudeForkableSessions(projectRoot, settings)
+        : await findClaudeProjectSessions(projectRoot, settings);
+    return { ...result, baseModels: CLAUDE_MODEL_ALIASES };
+  }
+
+  /** Rebuilds every command for new choices without scanning sessions again. */
+  private async republish(): Promise<void> {
+    if (this.scan == null) return;
+    await this.publish(this.requestSequence);
+  }
+
+  private async publish(requestId: number): Promise<void> {
+    const target = this.target;
+    const scan = this.scan;
+    if (target == null || scan == null) return;
+    this.viewModel = toResumeSessionViewModel({
+      platform: this.platform,
+      operation: this.operation,
+      workspaceName: target.name,
+      projectRoot: target.uri.fsPath,
+      sessions: scan.sessions,
+      warnings: scan.warnings,
+      baseModels: scan.baseModels,
+      choices: this.choices,
+    });
+    await this.post({ type: RESUME_SESSION_MESSAGE.sessions, requestId, value: this.viewModel });
+  }
+
+  private async launchSession(sessionId: string): Promise<void> {
     const session = this.viewModel?.sessions.find((item) => item.sessionId === sessionId);
-    if (session == null) return;
-    await this.launch(
-      resumeCommandFor(this.platform, sessionId),
-      session.shortId,
-      session.workingDirectory,
-    );
+    const projectRoot = this.target?.uri.fsPath;
+    if (session == null || projectRoot == null) return;
+    await this.launch(() => {
+      const command = sessionCommandFor(
+        this.platform,
+        this.operation,
+        sessionId,
+        projectRoot,
+        this.choices,
+      );
+      // A fork opens in this workspace; a resumed session where it was recorded.
+      const workingDirectory = this.operation === 'fork' ? undefined : session.workingDirectory;
+      return { command, label: session.shortId, workingDirectory };
+    });
   }
 
   private async runQuickAction(action: QuickActionId, name?: string): Promise<void> {
-    const quickAction = quickActionsFor(this.platform).find((item) => item.id === action);
-    if (quickAction == null) return;
-    if (quickAction.requiresName && !name?.trim()) return;
-    const command = quickAction.requiresName
-      ? claudeNamedSessionCommand(name as string)
-      : quickAction.command;
-    await this.launch(command, 'session', undefined);
+    if (this.platform !== 'claude' || this.operation !== 'resume') return;
+    await this.launch(() => {
+      const command = quickActionCommand(action, this.choices, name);
+      return command === undefined ? undefined : { command, label: 'session' };
+    });
   }
 
   private async launch(
-    command: string,
-    shortId: string,
-    workingDirectory: string | undefined,
+    build: () => { command: string; label: string; workingDirectory?: string } | undefined,
   ): Promise<void> {
     const projectRoot = this.target?.uri.fsPath;
     if (projectRoot == null) return;
-    const cwd = await resolveWorkingDirectory(
-      workingDirectory == null ? undefined : { sessionId: shortId, workingDirectory },
-      projectRoot,
-    );
     try {
-      launchSessionTerminal(`${PLATFORM_NAMES[this.platform]}: ${shortId}`, cwd, command);
+      const launch = build();
+      if (launch == null) return;
+      const cwd = await resolveWorkingDirectory(
+        launch.workingDirectory == null
+          ? undefined
+          : { sessionId: launch.label, workingDirectory: launch.workingDirectory },
+        projectRoot,
+      );
+      launchSessionTerminal(
+        `${PLATFORM_NAMES[this.platform]}: ${launch.label}`,
+        cwd,
+        launch.command,
+      );
     } catch (error) {
       void window.showErrorMessage(
         SESSION_MESSAGES.launchFailed(
@@ -189,7 +256,8 @@ export class ResumeSessionWebviewProvider implements Disposable {
   }
 
   private panelTitle(): string {
-    return `SkillOps: Resume ${PLATFORM_NAMES[this.platform]} Session`;
+    const verb = this.operation === 'fork' ? 'Fork' : 'Resume';
+    return `SkillOps: ${verb} ${PLATFORM_NAMES[this.platform]} Session`;
   }
 
   private async post(message: ResumeSessionExtensionMessage): Promise<void> {

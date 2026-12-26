@@ -85,6 +85,7 @@ export const extractGeminiUsage = (events: readonly RawEvent[]): TokenUsage | un
     reasoningOutputTokens: sum('thoughts'),
     toolTokens: sum('tool'),
     totalTokens: sum('total'),
+    turnCount: responses.length,
     rawEvidence: { distinctGeminiResponses: responses.length },
   };
 };

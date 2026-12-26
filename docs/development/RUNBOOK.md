@@ -36,21 +36,28 @@ The local VSIX installation below is for clean-profile verification before a new
 1. Create a disposable VS Code profile.
 2. Install the generated VSIX with **Extensions: Install from VSIX...**.
 3. Open a disposable multi-root workspace.
-4. Verify all six Command Palette commands and Explorer menu entries: Create Skill and Show Run
-   Insights for Codex, Claude, and Gemini.
-5. Create Codex, Claude, and Gemini skills and compare their contents with the fixtures.
-6. Confirm duplicate creation is rejected and cancellation writes nothing.
-7. Point `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and
+4. Verify every Command Palette command, and that the Activity Bar view and the Explorer
+   right-click SkillOps menu show the same entries: for Codex and Claude, Show Run Insights,
+   Sessions → New / Resume / Fork, Skills → Create / Validate; for Gemini, Show Run Insights and
+   Skills → Create / Validate; then Copy Skills.
+5. Create Codex, Claude, and Gemini skills, compare their contents with the fixtures, and confirm
+   each passes validation. Break a skill and confirm Validate Skills reports it in the summary and
+   the Problems panel, and that Select all and a right-clicked skill pre-selection work.
+6. Start, resume, and fork a Codex and a Claude session with a model and an access level; confirm
+   the previewed command is the one launched and forks open in the workspace.
+7. Confirm duplicate creation is rejected and cancellation writes nothing.
+8. Point `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and
    `skillops.insights.geminiHome` to representative synthetic sessions.
-8. For each provider, verify skill runs, `No skill`, malformed lines, empty state, warnings, and
+9. For each provider, verify skill runs, the metrics table, latest context, Codex limits and
+   credits, prompt history, `No skill`, malformed lines, empty state, warnings, and
    refresh. Verify light, dark, high-contrast dark, and high-contrast light themes, resizing, and
    keyboard navigation across both webviews.
-9. Inspect the VSIX contents and confirm no sessions, credentials, test fixtures, or source maps are included.
+10. Inspect the VSIX contents and confirm no sessions, credentials, test fixtures, or source maps are included.
 
 ## Post-publication verification
 
 After an authorized release, confirm that the Marketplace page lists the expected version and that
-a clean Visual Studio Code profile can install `spmisha134.skillops`. Repeat the six primary command
-checks against the Marketplace build.
+a clean Visual Studio Code profile can install `spmisha134.skillops`. Repeat the menu checks against
+the Marketplace build.
 
 Do not publish, tag, or push a release without explicit authorization.

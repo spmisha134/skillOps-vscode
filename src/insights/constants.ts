@@ -19,7 +19,7 @@ export const INSIGHTS_CONFIG = {
     codexHome: '~/.codex',
     claudeHome: '~/.claude',
     geminiHome: '~/.gemini',
-    maxSessionsToScan: 200,
+    maxSessionsToScan: 250,
     autoRefreshEnabled: false,
     refreshIntervalSeconds: 10,
     completedRunQuietPeriodSeconds: 30,
@@ -93,6 +93,20 @@ export const TOKEN_SCHEMA = {
     'percentUsed',
   ],
   rateLimitReset: ['rate_limit_reset_at', 'rateLimitResetAt', 'reset_at', 'resetAt'],
+  cacheCreationInput: [
+    'cache_creation_input_tokens',
+    'cacheCreationInputTokens',
+    'cache_write_input_tokens',
+    'cacheWriteInputTokens',
+  ],
+  rateLimitRemaining: ['remaining_tokens', 'remainingTokens', 'remaining'],
+  rateLimitLimit: ['limit_tokens', 'limitTokens', 'limit'],
+  contextWindow: ['model_context_window', 'modelContextWindow'],
+  cumulative: ['total_token_usage', 'totalTokenUsage'],
+  lastTurn: ['last_token_usage', 'lastTokenUsage'],
+  model: ['model', 'model_name', 'modelName'],
+  duration: ['duration_ms', 'durationMs'],
+  turns: ['num_turns', 'numTurns'],
 } as const;
 
 export const INSIGHTS_THRESHOLDS = {
@@ -135,4 +149,9 @@ export const INSIGHTS_WEBVIEW = {
     iconUri: '{{ICON_URI}}',
     darkIconUri: '{{DARK_ICON_URI}}',
   },
+} as const;
+
+export const INSIGHTS_LIMITS = {
+  /** Transcripts parsed at the same time; bounds memory on large scan limits. */
+  parseConcurrency: 4,
 } as const;

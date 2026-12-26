@@ -15,10 +15,14 @@ export interface RunInsight extends SessionFile {
   /** Resumable session identifier recorded in the transcript, when one exists. */
   readonly sessionId?: string;
   readonly workingDirectory?: string;
+  readonly forkedFromSessionId?: string;
+  readonly continuedFromSessionId?: string;
   readonly matchedSkillName?: string;
   readonly matchedSkillNames: readonly string[];
   readonly recordedSkillNames: readonly string[];
   readonly invocationCommand?: string;
+  /** Meaningful prompts in recorded order. */
+  readonly prompts?: readonly string[];
   readonly tokenUsage?: TokenUsage;
   readonly efficiencySummary: EfficiencySummary;
   readonly warnings: readonly string[];
