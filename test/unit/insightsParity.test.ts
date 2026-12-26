@@ -251,3 +251,37 @@ describe('streaming parser', () => {
     expect(latestEventTimeMs(streamed.events)).toBe(Date.parse('2026-01-01T00:00:00Z'));
   });
 });
+
+describe('JSONL record splitting', () => {
+  it('keeps U+2028 and U+2029 inside a record and splits only on newlines', async () => {
+    const { promises: fsp } = await import('node:fs');
+    const os = await import('node:os');
+    const nodePath = await import('node:path');
+    const { jsonlRecords, parseJsonlFile } = await import('../../src/insights/parser/jsonlParser');
+    const dir = await fsp.mkdtemp(nodePath.join(os.tmpdir(), 'skillops-jsonl-'));
+    const file = nodePath.join(dir, 'session.jsonl');
+    const lines = [
+      JSON.stringify({ type: 'a', text: 'before\u2028after' }),
+      JSON.stringify({ type: 'b', text: 'x\u2029y' }),
+      JSON.stringify({ type: 'c' }),
+    ];
+    await fsp.writeFile(file, `${lines[0]}\r\n${lines[1]}\n\n${lines[2]}`);
+    try {
+      const result = await parseJsonlFile(file);
+      expect(result.warnings).toEqual([]);
+      expect(result.events.map((event) => event.type)).toEqual(['a', 'b', 'c']);
+      expect(result.events.map((event) => event.lineNumber)).toEqual([1, 2, 4]);
+
+      const chunks = async function* () {
+        yield '{"a":1}\n{"b":';
+        yield '2}\r';
+        yield '\n{"c":3}';
+      };
+      const records: string[] = [];
+      for await (const record of jsonlRecords(chunks())) records.push(record);
+      expect(records).toEqual(['{"a":1}', '{"b":2}', '{"c":3}']);
+    } finally {
+      await fsp.rm(dir, { recursive: true, force: true });
+    }
+  });
+});

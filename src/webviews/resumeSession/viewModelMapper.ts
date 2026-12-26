@@ -191,6 +191,20 @@ const permissionOptionsFor = (
 ): readonly PermissionOption<string>[] =>
   platform === 'codex' ? codexPermissionOptions : claudePermissionOptions;
 
+const MALFORMED_LINE = /^Line \d+: (malformed JSON|JSONL event is not an object)/;
+
+/**
+ * Collapses per-line parse warnings into one short notice. They usually come from a
+ * session that was still being written, which is normal and needs no action.
+ */
+export const summarizeWarnings = (warnings: readonly string[]): readonly string[] => {
+  const skipped = warnings.filter((warning) => MALFORMED_LINE.test(warning)).length;
+  const others = warnings.filter((warning) => !MALFORMED_LINE.test(warning));
+  return skipped
+    ? [`Skipped ${skipped} unreadable line(s); a session may still have been writing.`, ...others]
+    : others;
+};
+
 export interface ResumeSessionInput {
   readonly platform: ResumeSessionPlatform;
   readonly operation: SessionOperation;
@@ -224,7 +238,7 @@ export const toResumeSessionViewModel = (input: ResumeSessionInput): ResumeSessi
     modelSuggestions: [...new Set([...input.baseModels, ...observedModels])],
     permissionOptions: permissionOptionsFor(platform),
     choices,
-    warnings: input.warnings,
+    warnings: summarizeWarnings(input.warnings),
     emptyMessage: ordered.length
       ? undefined
       : operation === 'fork'

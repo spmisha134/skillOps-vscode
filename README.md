@@ -4,14 +4,28 @@ SkillOps for VS Code
 [![Build Status](https://github.com/spmisha134/skillOps-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/spmisha134/skillOps-vscode/actions/workflows/ci.yml?query=branch%3Amaster)
 [![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/spmisha134.skillops?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
 
-SkillOps is a Visual Studio Code extension that creates and validates repository-scoped skills for Codex, Claude Code, and Gemini CLI.
-It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights, Codex and Claude sessions can be started, resumed, or forked from the editor with a chosen model and access level, saved agent memories can be browsed, safety rules can be added to each agent's native configuration, and skills can be copied between platforms.
+SkillOps brings repository skills, local session history, run metrics, saved memories, and native agent settings into Visual Studio Code. It works with Codex, Claude Code, and Gemini CLI, and matches the [SkillOps plugin for IntelliJ IDEA](https://plugins.jetbrains.com/plugin/32994-skillops) feature for feature.
 
 SkillOps works locally and does not upload project files, prompts, session logs, credentials, token usage, workspace metadata, or analytics.
 
 ![SkillOps Run Insights](media/skillops-analytics-toolbar.png)
 
-SkillOps also reports Codex sessions that did not invoke a skill. These appear under `No skill`, while the Session dropdown provides the timestamped history for each separate session.
+What you can do
+---------------
+
+| Feature                       | What it gives you                                                                                                                                       | Codex | Claude | Gemini |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | :---: | :----: | :----: |
+| **Skills → Create, Validate** | Generate a well-structured skill in the right folder, then check any skill against the same rules as IntelliJ, with problems in the Problems panel.     |   ✓   |   ✓    |   ✓    |
+| **Sessions → New**            | Start a fresh conversation in a terminal straight away, with the model and access level you pick.                                                       |   ✓   |   ✓    |        |
+| **Sessions → Resume**         | Find yesterday's task by its latest prompt, skill, or ID and continue it with its context intact.                                                       |   ✓   |   ✓    |        |
+| **Sessions → Fork**           | Take a session from any project into this workspace as a separate conversation, to try a second approach without touching the original.                 |   ✓   |   ✓    |        |
+| **Show Run Insights**         | See what a run cost: tokens, cache use, latest context, Codex rate limits and credits, turns, tools, and the prompts you sent.                          |   ✓   |   ✓    |   ✓    |
+| **Show Memory**               | Read the notes the agent saved for future sessions, find where an odd suggestion comes from, and open the source. Read-only.                            |   ✓   |   ✓    |        |
+| **Safety Rules…**             | Block `git push`, destructive Git, a command prefix, or (Claude) edits to protected files, in the agent's own config, after reviewing the exact change. |   ✓   |   ✓    |   ✓    |
+| **Copy Skills**               | Convert skills between Codex, Claude, and Gemini without rewriting them.                                                                                |   ✓   |   ✓    |   ✓    |
+| **Agent Settings & Safety**   | One overview of installed agents and their config files; allow a routine command, set a default model, or revert the last SkillOps change.              |   ✓   |   ✓    |   ✓    |
+
+Every launch shows the exact command before it runs, every configuration change is reviewed first and can be reverted, and session files are only ever read.
 
 Useful links
 ------------
@@ -49,7 +63,12 @@ Visual Studio Code automatically offers updates for Marketplace installations.
 How to use
 ----------
 
-Every action lives in one SkillOps menu, reached two ways: the **SkillOps** view in the Activity Bar, and **SkillOps** on the Explorer right-click menu. Both list the same entries:
+Every action lives in one SkillOps menu, reached two ways:
+
+- **Activity Bar:** click the **SkillOps** icon to open a tree of every action, grouped by agent.
+- **Explorer:** right-click a folder or file and choose **SkillOps**. If you right-click inside a skill, **Skills → Validate Skills** pre-selects it.
+
+Both show the same entries, with **Sessions** and **Skills** as submenus under each agent:
 
 ```text
 SkillOps
@@ -72,7 +91,7 @@ SkillOps
 └── Copy Skills
 ```
 
-All actions are also available from the Command Palette, under `SkillOps: Codex`, `SkillOps: Claude`, `SkillOps: Gemini`, and `SkillOps`. **Agent Settings & Safety** is reached from the Command Palette only, like Find Action in the IntelliJ plugin.
+Every action is also in the Command Palette (Cmd+Shift+P / Ctrl+Shift+P): type `SkillOps` to see them, grouped as `SkillOps: Codex`, `SkillOps: Claude`, `SkillOps: Gemini`, and `SkillOps`. **Agent Settings & Safety** is in the Command Palette only, as it is a Find Action entry in IntelliJ.
 
 Create a skill:
 
@@ -113,6 +132,51 @@ SkillOps
 ```
 
 SkillOps lists the skills under that platform's skills folder; choose the ones to check, or tick the box at the top to select them all. Right-clicking inside a skill folder pre-selects it. Each skill is checked for its location, `SKILL.md` and its front matter (`name`, a non-blank `description`), size, the `references/` files, project-instruction discovery (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), and a normalized folder name. `agents/openai.yaml` is Codex metadata, so it is required and checked for Codex skills only. Results appear in a summary and in the **Problems** panel. Validation only reads files.
+
+Sessions
+--------
+
+Start, resume, or fork a Codex or Claude conversation from the editor:
+
+```text
+SkillOps
+→ Codex or Claude
+→ Sessions
+→ New Session, Resume Session, or Fork Session
+```
+
+Every launch lets you choose a **model** and an **access** level, and shows the exact command before it runs. The model list comes from Codex's local model cache (`~/.codex/models_cache.json`) or Claude's aliases (`sonnet`, `opus`, `haiku`, `opusplan`); any other model name can be typed, and **No model override** keeps your configured model. Access options range from keeping the session's saved settings, through asking before edits or reviewing requests automatically, to read-only inspection. The options that skip every check are marked dangerous.
+
+**New Session** — use it for a separate task, such as reviewing a module for the first time. It opens a terminal in the workspace straight away, without scanning existing sessions.
+
+```bash
+codex [access] [--model <model>]
+claude [--model <model>] [access]
+```
+
+**Resume Session** — use it to pick up a task you already started here. For example, search for `login` to find yesterday's login investigation and continue with the context already in that conversation. It lists the sessions recorded for the current workspace, most recent first. Each entry shows the latest prompt as its task, the skills invoked, the time, the working directory, the short session ID, the model, and — for Codex — total token usage. Search filters by task text, skill name, session ID, or working directory. Resuming opens a terminal in the session's recorded working directory, or the workspace root if that directory no longer exists:
+
+```bash
+codex [access] resume [--model <model>] <session-id>
+claude [--model <model>] [access] --resume <session-id>
+```
+
+**Fork Session** — use it to try a second approach, or to bring an investigation from another project into this one. It lists sessions from every project and forks the chosen one into the current workspace as a separate conversation, leaving the original unchanged and resumable on its own:
+
+```bash
+codex [access] fork --cd <workspace> [--model <model>] <session-id>
+claude [--model <model>] [access] --resume <session-id> --fork-session
+```
+
+A forked Codex session is labelled **Fork of** its parent and is listed in, and resumed from, its own project under its own ID. A Claude transcript that starts with another session's messages is labelled **Continued from** that session, because Claude does not record whether it was a fork. Codex subagent sessions are hidden; open their parent session instead. Session IDs are checked before any command reaches a terminal, and a session ID can also be copied to the clipboard.
+
+Claude's Resume Session adds three shortcuts that do not target a listed session:
+
+- **Continue Most Recent** — `claude --continue` resumes the newest session in the working directory.
+- **Open Claude Session Picker** — `claude --resume` opens Claude's own interactive picker.
+- **Resume Named Session** — `claude --resume "<name>"` resumes a session started with `claude -n <name>`.
+
+Sessions belonging to other projects (outside Fork), and Codex sessions without a resumable session ID, are ignored and reported in a short notice above the list. The notice fades after a few seconds, or close it with ×; changing the model or access level does not bring it back. Unreadable transcript lines, usually from a session that was still being written, are summarized in one line. Session files are read only; the same `skillops.insights.codexHome` and `skillops.insights.claudeHome` settings locate non-default homes.
 
 Run Insights
 ------------
@@ -165,51 +229,6 @@ Restrict an action you want to handle yourself. Choose **No Git Push** to keep p
 | Gemini | —                                  | `~/.gemini/policies/skillops.toml` |
 
 **Agent Settings & Safety** (Command Palette) inspects which agents are installed, their versions, and the native configuration files each one reads. From there you can also reduce approval prompts for one routine command (read-only Git, or a project test, lint, check, or build command), set a default model, and **Revert Last SkillOps Change**. Every write is atomic, stops if the file changed after review, and keeps a private backup; a revert only runs while the files still contain what SkillOps wrote. Changes apply to new agent sessions.
-
-Sessions
---------
-
-Start, resume, or fork a Codex or Claude conversation from the editor:
-
-```text
-SkillOps
-→ Codex or Claude
-→ Sessions
-→ New Session, Resume Session, or Fork Session
-```
-
-Every launch lets you choose a **model** and an **access** level, and shows the exact command before it runs. The model list comes from Codex's local model cache (`~/.codex/models_cache.json`) or Claude's aliases (`sonnet`, `opus`, `haiku`, `opusplan`); any other model name can be typed, and **No model override** keeps your configured model. Access options range from keeping the session's saved settings, through asking before edits or reviewing requests automatically, to read-only inspection. The options that skip every check are marked dangerous.
-
-**New Session** opens a terminal in the workspace straight away. It does not scan existing sessions.
-
-```bash
-codex [access] [--model <model>]
-claude [--model <model>] [access]
-```
-
-**Resume Session** lists the sessions recorded for the current workspace, most recent first. Each entry shows the latest prompt as its task, the skills invoked, the time, the working directory, the short session ID, the model, and — for Codex — total token usage. Search filters by task text, skill name, session ID, or working directory. Resuming opens a terminal in the session's recorded working directory, or the workspace root if that directory no longer exists:
-
-```bash
-codex [access] resume [--model <model>] <session-id>
-claude [--model <model>] [access] --resume <session-id>
-```
-
-**Fork Session** lists sessions from every project and forks the chosen one into the current workspace, leaving the original unchanged:
-
-```bash
-codex [access] fork --cd <workspace> [--model <model>] <session-id>
-claude [--model <model>] [access] --resume <session-id> --fork-session
-```
-
-A forked Codex session is labelled **Fork of** its parent and is listed in, and resumed from, its own project under its own ID. A Claude transcript that starts with another session's messages is labelled **Continued from** that session, because Claude does not record whether it was a fork. Codex subagent sessions are hidden; open their parent session instead. Session IDs are checked before any command reaches a terminal, and a session ID can also be copied to the clipboard.
-
-Claude's Resume Session adds three shortcuts that do not target a listed session:
-
-- **Continue Most Recent** — `claude --continue` resumes the newest session in the working directory.
-- **Open Claude Session Picker** — `claude --resume` opens Claude's own interactive picker.
-- **Resume Named Session** — `claude --resume "<name>"` resumes a session started with `claude -n <name>`.
-
-Sessions belonging to other projects (outside Fork), and Codex sessions without a resumable session ID, are ignored and reported as warnings. Session files are read only; the same `skillops.insights.codexHome` and `skillops.insights.claudeHome` settings locate non-default homes.
 
 Copy Skills
 -----------

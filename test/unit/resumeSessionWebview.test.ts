@@ -191,6 +191,59 @@ describe('Resume Session webview', () => {
     await app.updateComplete;
   });
 
+  it('collapses parse warnings and hides scan notices on a timer or when dismissed', async () => {
+    vi.useFakeTimers();
+    try {
+      const value = toResumeSessionViewModel(
+        input({
+          warnings: [
+            'Line 89: malformed JSON (Unterminated string in JSON)',
+            'Line 90: malformed JSON (Unexpected token)',
+            'Ignored 138 Codex session(s) belonging to other projects.',
+          ],
+        }),
+      );
+      expect(value.warnings).toEqual([
+        'Skipped 2 unreadable line(s); a session may still have been writing.',
+        'Ignored 138 Codex session(s) belonging to other projects.',
+      ]);
+      const notice = () => root.querySelector('.message--warning');
+
+      app.handleMessage({
+        type: RESUME_SESSION_MESSAGE.loading,
+        requestId: 2,
+        platformName: 'Codex',
+        operation: 'resume',
+      });
+      app.handleMessage({ type: RESUME_SESSION_MESSAGE.sessions, requestId: 2, value });
+      await app.updateComplete;
+      expect(notice()?.querySelectorAll('li')).toHaveLength(2);
+
+      vi.advanceTimersByTime(ResumeSessionApp.warningTimeoutMs);
+      await app.updateComplete;
+      expect(notice()).toBeNull();
+
+      // A model or access change republishes without a new scan: notices stay hidden.
+      app.handleMessage({ type: RESUME_SESSION_MESSAGE.sessions, requestId: 2, value });
+      await app.updateComplete;
+      expect(notice()).toBeNull();
+
+      app.handleMessage({
+        type: RESUME_SESSION_MESSAGE.loading,
+        requestId: 2,
+        platformName: 'Codex',
+        operation: 'resume',
+      });
+      app.handleMessage({ type: RESUME_SESSION_MESSAGE.sessions, requestId: 3, value });
+      await app.updateComplete;
+      (root.querySelector('.dismiss') as HTMLButtonElement).click();
+      await app.updateComplete;
+      expect(notice()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('uses separate CSP-protected assets', () => {
     const html = readFileSync('src/webviews/apps/resumeSession/index.html', 'utf8');
     expect(html).toContain("default-src 'none'");

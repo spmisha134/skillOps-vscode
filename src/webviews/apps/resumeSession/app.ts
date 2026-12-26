@@ -31,7 +31,11 @@ export class ResumeSessionApp extends LitElement {
     busy: { state: true },
     error: { state: true },
     operation: { state: true },
+    warningsVisible: { state: true },
   };
+
+  /** Scan notices are informational, so they fade on their own. */
+  static readonly warningTimeoutMs = 8_000;
 
   declare private model: ResumeSessionViewModel | undefined;
   declare private platformName: string;
@@ -40,6 +44,8 @@ export class ResumeSessionApp extends LitElement {
   declare private busy: boolean;
   declare private error: string | undefined;
   declare private operation: 'resume' | 'fork';
+  declare private warningsVisible: boolean;
+  private warningTimer: ReturnType<typeof setTimeout> | undefined;
   private choiceTimer: ReturnType<typeof setTimeout> | undefined;
   private vscode: VsCodeApi | undefined;
 
@@ -50,6 +56,7 @@ export class ResumeSessionApp extends LitElement {
     this.namedSession = '';
     this.busy = false;
     this.operation = 'resume';
+    this.warningsVisible = false;
   }
 
   override createRenderRoot(): HTMLElement {
@@ -63,6 +70,7 @@ export class ResumeSessionApp extends LitElement {
 
   override disconnectedCallback(): void {
     window.removeEventListener('message', this.onMessage);
+    clearTimeout(this.warningTimer);
     super.disconnectedCallback();
   }
 
@@ -79,13 +87,17 @@ export class ResumeSessionApp extends LitElement {
         this.busy = true;
         this.error = undefined;
         break;
-      case RESUME_SESSION_MESSAGE.sessions:
+      case RESUME_SESSION_MESSAGE.sessions: {
+        // Only a fresh scan (after loading) shows notices; choice updates keep them hidden.
+        const freshScan = this.busy || this.model == null;
         this.busy = false;
         this.error = undefined;
         this.model = message.value;
         this.platformName = message.value.platformName;
         this.operation = message.value.operation;
+        if (freshScan) this.showWarnings(message.value.warnings.length > 0);
         break;
+      }
       case RESUME_SESSION_MESSAGE.error:
         this.busy = false;
         this.error = message.message;
@@ -125,11 +137,20 @@ export class ResumeSessionApp extends LitElement {
         </header>
         ${this.error == null ? nothing : html`<div class="message message--error" role="alert">${this.error}</div>`}
         ${
-          model.warnings.length
-            ? html`<div class="message message--warning" role="status">
+          this.warningsVisible && model.warnings.length
+            ? html`<div class="message message--warning message--dismissible" role="status">
                 <ul>
                   ${model.warnings.map((warning) => html`<li>${warning}</li>`)}
                 </ul>
+                <button
+                  type="button"
+                  class="dismiss"
+                  aria-label="Dismiss"
+                  title="Dismiss"
+                  @click=${() => this.showWarnings(false)}
+                >
+                  ×
+                </button>
               </div>`
             : nothing
         }
@@ -351,4 +372,14 @@ export class ResumeSessionApp extends LitElement {
   private readonly refresh = (): void => {
     this.vscode?.postMessage({ type: RESUME_SESSION_MESSAGE.refresh });
   };
+
+  private showWarnings(visible: boolean): void {
+    clearTimeout(this.warningTimer);
+    this.warningsVisible = visible;
+    if (visible) {
+      this.warningTimer = setTimeout(() => {
+        this.warningsVisible = false;
+      }, ResumeSessionApp.warningTimeoutMs);
+    }
+  }
 }

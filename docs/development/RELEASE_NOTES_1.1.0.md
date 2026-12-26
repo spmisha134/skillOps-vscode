@@ -47,6 +47,14 @@ sessions, and Run Insights from 0.4.0, the two plugins offer the same features.
 - Every change is checked against the file as it was at review, written atomically, and backed up
   privately. A revert runs only while the files still contain what SkillOps wrote.
 
+## Sessions
+
+- Fixed false "malformed JSON" warnings for Codex and Claude transcripts that contain the
+  Unicode line separators U+2028 or U+2029. The record was split in two; it is now read whole.
+- Resume and Fork scan notices fade after a few seconds, can be dismissed, and stay hidden when
+  you change the model or access level. Unreadable transcript lines, usually from a session that
+  was still being written, are summarized in one line.
+
 ## Notes
 
 - The Explorer menu screenshot (`media/skillops-menu.png`) shows an older menu and needs retaking.

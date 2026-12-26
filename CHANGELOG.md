@@ -14,6 +14,11 @@
 ### Changed
 
 - The SkillOps menu follows the IntelliJ order: Safety Rules…, Sessions, Skills, Show Memory, Show Run Insights.
+- Resume and Fork scan notices fade after a few seconds and can be dismissed; unreadable transcript lines are summarized in one line.
+
+### Fixed
+
+- Transcript lines containing U+2028 or U+2029 were split into two malformed lines and reported as "malformed JSON". JSONL is now split on newlines only.
 
 ## [0.4.0] - 2026-12-26
 

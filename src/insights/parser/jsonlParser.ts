@@ -1,5 +1,4 @@
 import { createReadStream } from 'node:fs';
-import { createInterface } from 'node:readline';
 import type { ParseResult, RawEvent } from '../models/codexEvent';
 
 function stringValue(value: unknown): string | undefined {
@@ -69,7 +68,32 @@ export const throwIfCancelled = (signal?: AbortSignal): void => {
 };
 
 /**
- * Streams a JSONL file line by line instead of loading it as one string, and stops
+ * Splits a text stream into JSONL records on `\n` only (a trailing `\r` is dropped).
+ * `node:readline` is not used: in VS Code's extension host it also breaks lines at
+ * U+2028/U+2029, which JSON allows unescaped inside strings, and that split valid
+ * Codex records into two malformed halves.
+ */
+export async function* jsonlRecords(chunks: AsyncIterable<string>): AsyncGenerator<string> {
+  let pending = '';
+  for await (const chunk of chunks) {
+    pending += chunk;
+    let start = 0;
+    for (
+      let newline = pending.indexOf('\n');
+      newline !== -1;
+      newline = pending.indexOf('\n', start)
+    ) {
+      const line = pending.slice(start, newline);
+      yield line.endsWith('\r') ? line.slice(0, -1) : line;
+      start = newline + 1;
+    }
+    pending = pending.slice(start);
+  }
+  if (pending) yield pending.endsWith('\r') ? pending.slice(0, -1) : pending;
+}
+
+/**
+ * Streams a JSONL file record by record instead of loading it as one string, and stops
  * as soon as the scan is cancelled.
  */
 export async function parseJsonlFile(filePath: string, signal?: AbortSignal): Promise<ParseResult> {
@@ -77,10 +101,9 @@ export async function parseJsonlFile(filePath: string, signal?: AbortSignal): Pr
   const events: RawEvent[] = [];
   const warnings: string[] = [];
   const stream = createReadStream(filePath, { encoding: 'utf8' });
-  const lines = createInterface({ input: stream, crlfDelay: Infinity });
   let lineNumber = 0;
   try {
-    for await (const rawText of lines) {
+    for await (const rawText of jsonlRecords(stream)) {
       lineNumber += 1;
       if (signal?.aborted) break;
       const result = parseLine(rawText, lineNumber);
@@ -89,7 +112,6 @@ export async function parseJsonlFile(filePath: string, signal?: AbortSignal): Pr
       if (result.warning !== undefined) warnings.push(result.warning);
     }
   } finally {
-    lines.close();
     stream.destroy();
   }
   throwIfCancelled(signal);

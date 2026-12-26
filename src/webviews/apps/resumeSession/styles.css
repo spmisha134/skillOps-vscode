@@ -221,6 +221,32 @@ button.secondary:hover {
   background: var(--vscode-editor-inactiveSelectionBackground);
 }
 
+.message--dismissible {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.message--dismissible ul {
+  margin: 0;
+}
+
+.dismiss {
+  flex: none;
+  padding: 0 6px;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dismiss:hover {
+  background: var(--vscode-toolbar-hoverBackground);
+}
+
 .loading {
   display: flex;
   gap: 10px;

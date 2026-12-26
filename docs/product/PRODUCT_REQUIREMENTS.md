@@ -46,6 +46,8 @@ New Session, Resume Session, and Fork Session are available for Codex and Claude
 
 A Codex rollout's identity and project come from its own first `session_meta`; a fork's copied parent history never changes them. Forks are labelled "Fork of <parent>". Codex subagent sessions (`source.subagent`) are hidden with a warning. Claude sessions are resumed by their transcript file name; when the first recorded session ID differs, the session is labelled "Continued from <id>". Session IDs must be UUIDs before any command reaches a terminal. Prompts injected by the agent (`<turn_aborted>`, `<skill>`, `<codex_internal_context>`, image placeholders, system reminders, task notifications, shell echoes, interruption notices, compact summaries) are never used as titles.
 
+Scan notices (sessions from other projects, hidden subagents, unreadable lines) appear above the list after each scan, fade after 8 seconds, and can be dismissed; a model or access change does not show them again. Per-line parse warnings are collapsed into one count. JSONL records are split on `\n` only, so U+2028 and U+2029 inside a string never break a record.
+
 ## Agent Memory Explorer
 
 Show Memory is available for Codex and Claude and opens one read-only explorer, pre-filtered to that agent.
