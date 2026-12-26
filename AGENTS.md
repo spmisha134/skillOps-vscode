@@ -19,7 +19,9 @@ SkillOps is a local-only VS Code extension that:
 1. creates and validates repository-scoped skills for Codex, Claude Code, and Gemini CLI;
 2. displays local Codex, Claude, and Gemini run insights;
 3. copies and converts skills between supported platforms;
-4. starts, resumes, and forks local Codex and Claude sessions in a new terminal, with a chosen model and access level.
+4. starts, resumes, and forks local Codex and Claude sessions in a new terminal, with a chosen model and access level;
+5. browses saved Codex and Claude memories, read-only;
+6. adds reviewed, revertible safety rules and settings to each agent's native configuration.
 
 It is kept at feature parity with the IntelliJ plugin (`skillOps-intellij`). When porting a feature, match its behaviour, labels, and messages unless VS Code has a native equivalent.
 
@@ -43,6 +45,7 @@ SkillOps has one menu, reached two ways: the Activity Bar **SkillOps** view and 
 - The Explorer submenu is declared in `package.json` (`contributes.submenus` and `contributes.menus`). Change both files together.
 - `test/unit/contributionContracts.test.ts` fails when the two menus differ, a submenu is orphaned, or a command is registered in one place and not the other. Keep it passing; do not weaken it.
 - Every new command also needs a `Commands` constant, a `package.json` command with its `SkillOps: <Platform>` category and icon, and registration in `src/container.ts`.
+- Agent Settings & Safety is deliberately a Command Palette command only (IntelliJ registers it for Find Action, in no menu). Keep it out of `contributes.menus`; the contract test checks this.
 
 Every menu change, whether an entry comes, goes, moves, or is renamed, also updates:
 
@@ -71,10 +74,13 @@ The extension keeps VS Code APIs at the boundary.
 - `src/skills/copy/` owns cross-platform skill discovery, conversion, validation, and atomic writing.
 - `src/sessions/` owns Codex and Claude session discovery, resume command construction, and terminal launch.
 - `src/insights/` owns run models, parsing, usage extraction, analysis, session discovery, settings, and report construction.
+- `src/memory/` owns read-only Codex and Claude memory discovery, safe source reading, and preview excerpts.
+- `src/agentConfig/` owns agent discovery, safety-rule compilation, prompt reduction, default-model edits, and the atomic, revertible configuration writer. `agentConfigWorkflows.ts` is its VS Code input-flow boundary, like `skills/skillInput.ts`.
 - `src/webviews/skillCreation/` owns the typed skill-creation protocol and provider.
 - `src/webviews/copySkills/` owns the typed copy-skills protocol and panel provider.
 - `src/webviews/resumeSession/` owns the typed resume-session protocol, provider, and view-model mapping.
 - `src/webviews/runInsights/` owns the typed protocol, registration descriptor, provider, and view-model mapping.
+- `src/webviews/memoryExplorer/` and `src/webviews/agentSettings/` own the Memory Explorer and Agent Settings & Safety protocols, providers, and view-model mapping.
 - `src/webviews/apps/` owns the Lit browser apps, HTML, CSS, and render components.
 
 Pure generation, parsing, matching, metrics, and view-model code must not import `vscode`. The webview imports only shared message contracts and has no extension-host or filesystem dependency.
@@ -103,6 +109,10 @@ Webview UI uses Lit custom elements and templates, scoped typed messages, explic
 | Prompt filtering           | `src/sessions/codexPromptSummary.ts`, `src/insights/claude/`   |
 | Skill validation rules     | `src/skills/validation/`                                       |
 | Run Insights metrics table | `src/insights/presentation/`                                   |
+| Memory discovery           | `src/memory/`                                                  |
+| Memory Explorer webview    | `src/webviews/memoryExplorer/`                                 |
+| Safety rules and settings  | `src/agentConfig/`                                             |
+| Agent Settings webview     | `src/webviews/agentSettings/`                                  |
 | Generated templates        | `src/skills/templates/`                                        |
 | Codex session discovery    | `src/insights/session/`                                        |
 | JSONL parsing              | `src/insights/parser/`                                         |
@@ -124,8 +134,10 @@ Webview UI uses Lit custom elements and templates, scoped typed messages, explic
 
 ```text
 src/
+  agentConfig/  agent discovery, safety rules, and revertible config writes
   commands/     VS Code command classes
   insights/     Codex Run Insights domain and services
+  memory/       read-only agent memory discovery
   menu/         the shared SkillOps menu definition
   sessions/     Codex and Claude session domain (new, resume, fork)
   sidebar/      static Activity Bar launcher

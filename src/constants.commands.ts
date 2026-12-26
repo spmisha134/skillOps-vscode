@@ -14,6 +14,12 @@ export const Commands = {
   ResumeClaudeSession: 'skillops.resumeClaudeSession',
   ForkCodexSession: 'skillops.forkCodexSession',
   ForkClaudeSession: 'skillops.forkClaudeSession',
+  ShowCodexMemory: 'skillops.showCodexMemory',
+  ShowClaudeMemory: 'skillops.showClaudeMemory',
+  CodexSafetyRules: 'skillops.codexSafetyRules',
+  ClaudeSafetyRules: 'skillops.claudeSafetyRules',
+  GeminiSafetyRules: 'skillops.geminiSafetyRules',
+  ShowAgentSettings: 'skillops.showAgentSettings',
   CopySkills: 'skillops.copySkills',
 } as const;
 

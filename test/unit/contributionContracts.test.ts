@@ -105,18 +105,31 @@ describe('VS Code contribution contracts', () => {
     );
   });
 
-  it('places Sessions and Skills under each provider like the IntelliJ plugin', () => {
-    const codex = SKILLOPS_MENU[0];
-    expect(codex?.kind === 'group' && codex.children.map((entry) => entry.label)).toEqual([
-      'Show Run Insights',
-      'Sessions',
-      'Skills',
+  it('orders each provider menu like the IntelliJ Tools → SkillOps menu', () => {
+    const labels = (index: number) => {
+      const entry = SKILLOPS_MENU[index];
+      return entry?.kind === 'group' ? entry.children.map((child) => child.label) : [];
+    };
+    const full = ['Safety Rules…', 'Sessions', 'Skills', 'Show Memory', 'Show Run Insights'];
+    expect(labels(0)).toEqual(full);
+    expect(labels(1)).toEqual(full);
+    expect(labels(2)).toEqual(['Safety Rules…', 'Skills', 'Show Run Insights']);
+    expect(SKILLOPS_MENU.map((entry) => entry.label)).toEqual([
+      'Codex',
+      'Claude',
+      'Gemini',
+      'Copy Skills',
     ]);
-    const gemini = SKILLOPS_MENU[2];
-    expect(gemini?.kind === 'group' && gemini.children.map((entry) => entry.label)).toEqual([
-      'Show Run Insights',
-      'Skills',
-    ]);
+  });
+
+  it('keeps Agent Settings & Safety in the Command Palette only, like IntelliJ Find Action', () => {
+    expect(manifest.contributes.commands).toContainEqual(
+      expect.objectContaining({
+        command: 'skillops.showAgentSettings',
+        title: 'Agent Settings & Safety',
+      }),
+    );
+    expect(JSON.stringify(manifest.contributes.menus)).not.toContain('skillops.showAgentSettings');
   });
 
   it('contributes the SkillOps Activity Bar container and sidebar', () => {

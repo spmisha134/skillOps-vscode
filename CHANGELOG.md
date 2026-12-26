@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-26
+
+### Added
+
+- Agent Memory Explorer (**Show Memory** under Codex and Claude): read-only search, filters, preview, and Open Source for Codex v1/v2 and Claude project memories, including `autoMemoryDirectory` and git worktrees.
+- **Safety Rules…** under Codex, Claude, and Gemini: No Git Push, No Destructive Git, Custom Restriction, and Claude Protected Files, Protected Directories, and Sensitive Files, with a review of the exact native change.
+- **Agent Settings & Safety** (Command Palette): agent availability, versions, native sources, Reduce Approval Prompts Safely, Change Default Model, and Revert Last SkillOps Change.
+- Atomic configuration writes with review-time fingerprints, private backups, rollback, and revert.
+
+### Changed
+
+- The SkillOps menu follows the IntelliJ order: Safety Rules…, Sessions, Skills, Show Memory, Show Run Insights.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

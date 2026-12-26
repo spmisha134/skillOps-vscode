@@ -37,9 +37,10 @@ The local VSIX installation below is for clean-profile verification before a new
 2. Install the generated VSIX with **Extensions: Install from VSIX...**.
 3. Open a disposable multi-root workspace.
 4. Verify every Command Palette command, and that the Activity Bar view and the Explorer
-   right-click SkillOps menu show the same entries: for Codex and Claude, Show Run Insights,
-   Sessions → New / Resume / Fork, Skills → Create / Validate; for Gemini, Show Run Insights and
-   Skills → Create / Validate; then Copy Skills.
+   right-click SkillOps menu show the same entries: for Codex and Claude, Safety Rules…,
+   Sessions → New / Resume / Fork, Skills → Create / Validate, Show Memory, Show Run Insights;
+   for Gemini, Safety Rules…, Skills → Create / Validate, Show Run Insights; then Copy Skills.
+   Agent Settings & Safety is in the Command Palette only.
 5. Create Codex, Claude, and Gemini skills, compare their contents with the fixtures, and confirm
    each passes validation. Break a skill and confirm Validate Skills reports it in the summary and
    the Problems panel, and that Select all and a right-clicked skill pre-selection work.

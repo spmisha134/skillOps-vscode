@@ -2,7 +2,7 @@
   "name": "skillops",
   "displayName": "SkillOps",
   "description": "Create repository-scoped AI skills and inspect local Codex, Claude, and Gemini run usage.",
-  "version": "0.4.0",
+  "version": "1.1.0",
   "publisher": "spmisha134",
   "icon": "media/skillops.png",
   "license": "Apache-2.0",
@@ -82,6 +82,60 @@
         "command": "skillops.validateGeminiSkills",
         "title": "Validate Skills",
         "category": "SkillOps: Gemini",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.codexSafetyRules",
+        "title": "Safety Rules…",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.claudeSafetyRules",
+        "title": "Safety Rules…",
+        "category": "SkillOps: Claude",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.geminiSafetyRules",
+        "title": "Safety Rules…",
+        "category": "SkillOps: Gemini",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.showAgentSettings",
+        "title": "Agent Settings & Safety",
+        "category": "SkillOps",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.showCodexMemory",
+        "title": "Show Memory",
+        "category": "SkillOps: Codex",
+        "icon": {
+          "light": "media/skillops.png",
+          "dark": "media/skillops-dark.png"
+        }
+      },
+      {
+        "command": "skillops.showClaudeMemory",
+        "title": "Show Memory",
+        "category": "SkillOps: Claude",
         "icon": {
           "light": "media/skillops.png",
           "dark": "media/skillops-dark.png"
@@ -262,7 +316,7 @@
       ],
       "skillops.explorer.codex": [
         {
-          "command": "skillops.showRunInsights",
+          "command": "skillops.codexSafetyRules",
           "group": "actions@1"
         },
         {
@@ -272,11 +326,19 @@
         {
           "submenu": "skillops.explorer.codex.skills",
           "group": "actions@3"
+        },
+        {
+          "command": "skillops.showCodexMemory",
+          "group": "actions@4"
+        },
+        {
+          "command": "skillops.showRunInsights",
+          "group": "actions@5"
         }
       ],
       "skillops.explorer.claude": [
         {
-          "command": "skillops.showClaudeRunInsights",
+          "command": "skillops.claudeSafetyRules",
           "group": "actions@1"
         },
         {
@@ -286,15 +348,27 @@
         {
           "submenu": "skillops.explorer.claude.skills",
           "group": "actions@3"
+        },
+        {
+          "command": "skillops.showClaudeMemory",
+          "group": "actions@4"
+        },
+        {
+          "command": "skillops.showClaudeRunInsights",
+          "group": "actions@5"
         }
       ],
       "skillops.explorer.gemini": [
         {
-          "command": "skillops.showGeminiRunInsights",
+          "command": "skillops.geminiSafetyRules",
           "group": "actions@1"
         },
         {
           "submenu": "skillops.explorer.gemini.skills",
+          "group": "actions@2"
+        },
+        {
+          "command": "skillops.showGeminiRunInsights",
           "group": "actions@3"
         }
       ],

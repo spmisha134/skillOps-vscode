@@ -5,7 +5,7 @@ SkillOps for VS Code
 [![Visual Studio Marketplace](https://img.shields.io/visual-studio-marketplace/v/spmisha134.skillops?label=VS%20Marketplace)](https://marketplace.visualstudio.com/items?itemName=spmisha134.skillops)
 
 SkillOps is a Visual Studio Code extension that creates and validates repository-scoped skills for Codex, Claude Code, and Gemini CLI.
-It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights, Codex and Claude sessions can be started, resumed, or forked from the editor with a chosen model and access level, and skills can be copied between platforms.
+It generates platform-specific skill directories, keeps `SKILL.md` focused, and writes supporting references, scripts, and assets. Codex, Claude, and Gemini runs can also be reviewed with local run insights, Codex and Claude sessions can be started, resumed, or forked from the editor with a chosen model and access level, saved agent memories can be browsed, safety rules can be added to each agent's native configuration, and skills can be copied between platforms.
 
 SkillOps works locally and does not upload project files, prompts, session logs, credentials, token usage, workspace metadata, or analytics.
 
@@ -54,20 +54,25 @@ Every action lives in one SkillOps menu, reached two ways: the **SkillOps** view
 ```text
 SkillOps
 ├── Codex
-│   ├── Show Run Insights
+│   ├── Safety Rules…
 │   ├── Sessions → New Session · Resume Session · Fork Session
-│   └── Skills   → Create Skill · Validate Skills
+│   ├── Skills   → Create Skill · Validate Skills
+│   ├── Show Memory
+│   └── Show Run Insights
 ├── Claude
-│   ├── Show Run Insights
+│   ├── Safety Rules…
 │   ├── Sessions → New Session · Resume Session · Fork Session
-│   └── Skills   → Create Skill · Validate Skills
+│   ├── Skills   → Create Skill · Validate Skills
+│   ├── Show Memory
+│   └── Show Run Insights
 ├── Gemini
-│   ├── Show Run Insights
-│   └── Skills   → Create Skill · Validate Skills
+│   ├── Safety Rules…
+│   ├── Skills   → Create Skill · Validate Skills
+│   └── Show Run Insights
 └── Copy Skills
 ```
 
-All actions are also available from the Command Palette, under `SkillOps: Codex`, `SkillOps: Claude`, `SkillOps: Gemini`, and `SkillOps`.
+All actions are also available from the Command Palette, under `SkillOps: Codex`, `SkillOps: Claude`, `SkillOps: Gemini`, and `SkillOps`. **Agent Settings & Safety** is reached from the Command Palette only, like Find Action in the IntelliJ plugin.
 
 Create a skill:
 
@@ -130,6 +135,36 @@ Run Insights scans recent local sessions for the selected platform (250 by defau
 "Updated" is the time of the run's latest recorded event, not the file's modification time. The run's prompts are listed in order, without the text Codex or Claude adds on its own (skill injections, interruption notices, reminders). Claude insights deduplicate assistant calls and merge subagent transcripts. Codex subagent sessions are hidden; open their parent session instead. Gemini insights use `.project_root` mappings and structured `activate_skill` calls. Skill runs are grouped by skill name; ordinary project sessions remain available under `No skill`, with separate timestamped history entries.
 
 Transcripts are streamed and parsed a few at a time, and a refresh or closing the panel cancels a scan in progress. Run Insights reads Codex, Claude, and Gemini session files without modifying them. Configure non-default homes with `skillops.insights.codexHome`, `skillops.insights.claudeHome`, and `skillops.insights.geminiHome`.
+
+Agent Memory Explorer
+---------------------
+
+```text
+SkillOps
+→ Codex or Claude
+→ Show Memory
+```
+
+See the guidance Codex and Claude Code saved for future sessions. If Claude keeps suggesting an old test command, search for that command to see whether a saved note mentions it and where the note came from. The explorer reads Codex memories under `<codexHome>/memories` and `memories_v2` and Claude memories under `<claudeHome>/projects/<project>/memory` (plus a configured `autoMemoryDirectory`). Filter by agent, project, and scope, preview the guidance without code blocks or storage metadata, and open the source file. It never changes a memory; symbolic links, binary files, files over 2 MiB, and invalid UTF-8 are refused.
+
+Safety Rules and Agent Settings
+-------------------------------
+
+```text
+SkillOps
+→ Codex, Claude, or Gemini
+→ Safety Rules…
+```
+
+Restrict an action you want to handle yourself. Choose **No Git Push** to keep publishing commits in your hands, **No Destructive Git** for `git reset --hard`, `git clean`, `git restore`, and similar commands, or **Custom Restriction** for one exact command prefix such as `npm publish`. In Claude, **Protected Files**, **Protected Directories**, and **Sensitive Files** restrict its file tools for paths inside the project. SkillOps shows the rule, scope, coverage, and the exact native entry before anything is written:
+
+| Agent  | Current project                    | User settings                      |
+| ------ | ---------------------------------- | ---------------------------------- |
+| Codex  | `.codex/rules/skillops.rules`      | `<codexHome>/rules/skillops.rules` |
+| Claude | `.claude/settings.local.json` deny | `<claudeHome>/settings.json` deny  |
+| Gemini | —                                  | `~/.gemini/policies/skillops.toml` |
+
+**Agent Settings & Safety** (Command Palette) inspects which agents are installed, their versions, and the native configuration files each one reads. From there you can also reduce approval prompts for one routine command (read-only Git, or a project test, lint, check, or build command), set a default model, and **Revert Last SkillOps Change**. Every write is atomic, stops if the file changed after review, and keeps a private backup; a revert only runs while the files still contain what SkillOps wrote. Changes apply to new agent sessions.
 
 Sessions
 --------
@@ -267,18 +302,24 @@ Extension Verification
 Before publishing a new version, install the packaged VSIX in a clean Visual Studio Code profile and verify:
 
 ```text
-SkillOps → Codex → Show Run Insights
+SkillOps → Codex → Safety Rules…
 SkillOps → Codex → Sessions → New Session / Resume Session / Fork Session
 SkillOps → Codex → Skills → Create Skill / Validate Skills
-SkillOps → Claude → Show Run Insights
+SkillOps → Codex → Show Memory
+SkillOps → Codex → Show Run Insights
+SkillOps → Claude → Safety Rules…
 SkillOps → Claude → Sessions → New Session / Resume Session / Fork Session
 SkillOps → Claude → Skills → Create Skill / Validate Skills
-SkillOps → Gemini → Show Run Insights
+SkillOps → Claude → Show Memory
+SkillOps → Claude → Show Run Insights
+SkillOps → Gemini → Safety Rules…
 SkillOps → Gemini → Skills → Create Skill / Validate Skills
+SkillOps → Gemini → Show Run Insights
 SkillOps → Copy Skills
+Command Palette → SkillOps: Agent Settings & Safety
 ```
 
-Check every entry from both the Activity Bar view and the Explorer right-click menu, which must match, and from the Command Palette. Also verify generated skill contents, validation results in the Problems panel, duplicate handling, Run Insights states and metrics, model and access choices with the command preview, session listing and terminal launch, fork labels, skill copy conflict policies, supported themes, resizing, and keyboard navigation.
+Check every entry from both the Activity Bar view and the Explorer right-click menu, which must match, and from the Command Palette. Also verify generated skill contents, validation results in the Problems panel, duplicate handling, Run Insights states and metrics, model and access choices with the command preview, session listing and terminal launch, fork labels, memory filters and preview, safety-rule review and apply in a disposable workspace, revert of the last SkillOps change, skill copy conflict policies, supported themes, resizing, and keyboard navigation.
 
 Release
 -------

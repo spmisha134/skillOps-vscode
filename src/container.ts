@@ -1,8 +1,14 @@
+import path from 'node:path';
 import { type Disposable, type ExtensionContext, window } from 'vscode';
+import { SafeConfigurationWriter } from './agentConfig/safeConfigurationWriter';
+import { SafetyRulesCommand, ShowAgentSettingsCommand } from './commands/agentSafety';
+import { AgentSettingsWebviewProvider } from './webviews/agentSettings/agentSettingsWebview';
 import { Commands } from './constants.commands';
 import { CopySkillsCommand } from './commands/copySkills';
 import { CreateSkillCommand } from './commands/createSkill';
 import { NewSessionCommand } from './commands/newSession';
+import { ShowMemoryCommand } from './commands/showMemory';
+import { MemoryExplorerWebviewProvider } from './webviews/memoryExplorer/memoryExplorerWebview';
 import { SkillValidationReporter, ValidateSkillsCommand } from './commands/validateSkills';
 import { ResumeSessionCommand } from './commands/resumeSession';
 import { ShowRunInsightsCommand } from './commands/showRunInsights';
@@ -19,6 +25,14 @@ export class Container implements Disposable {
     const runInsightsWebview = new RunInsightsWebviewProvider(context.extensionUri);
     const sidebar = new SkillOpsTreeProvider();
     const validationReporter = new SkillValidationReporter();
+    const memoryWebview = new MemoryExplorerWebviewProvider(context.extensionUri);
+    const configurationWriter = new SafeConfigurationWriter(
+      path.join(context.globalStorageUri.fsPath, 'configuration-backups'),
+    );
+    const agentSettingsWebview = new AgentSettingsWebviewProvider(
+      context.extensionUri,
+      configurationWriter,
+    );
     const skillCreationWebview = new SkillCreationWebviewProvider(
       context.extensionUri,
       validationReporter,
@@ -46,6 +60,14 @@ export class Container implements Disposable {
       codexForkWebview,
       claudeForkWebview,
       validationReporter,
+      memoryWebview,
+      agentSettingsWebview,
+      new ShowAgentSettingsCommand(Commands.ShowAgentSettings, agentSettingsWebview).register(),
+      new SafetyRulesCommand(Commands.CodexSafetyRules, 'codex', configurationWriter).register(),
+      new SafetyRulesCommand(Commands.ClaudeSafetyRules, 'claude', configurationWriter).register(),
+      new SafetyRulesCommand(Commands.GeminiSafetyRules, 'gemini', configurationWriter).register(),
+      new ShowMemoryCommand(Commands.ShowCodexMemory, 'codex', memoryWebview).register(),
+      new ShowMemoryCommand(Commands.ShowClaudeMemory, 'claude', memoryWebview).register(),
       new CopySkillsCommand(Commands.CopySkills, copySkillsWebview).register(),
       new ResumeSessionCommand(Commands.ResumeCodexSession, codexSessionWebview).register(),
       new ResumeSessionCommand(Commands.ResumeClaudeSession, claudeSessionWebview).register(),

@@ -49,9 +49,10 @@ const skills = (id: string, create: Command, validate: Command): MenuGroup =>
     command('Validate Skills', validate, 'checklist'),
   ]);
 
+// Same order as the IntelliJ plugin's rendered Tools → SkillOps menu.
 export const SKILLOPS_MENU: readonly MenuEntry[] = [
   group('skillops.explorer.codex', 'Codex', 'sparkle', [
-    command('Show Run Insights', Commands.ShowCodexRunInsights, 'graph'),
+    command('Safety Rules…', Commands.CodexSafetyRules, 'shield'),
     sessions(
       'skillops.explorer.codex.sessions',
       Commands.NewCodexSession,
@@ -63,9 +64,11 @@ export const SKILLOPS_MENU: readonly MenuEntry[] = [
       Commands.CreateCodexSkill,
       Commands.ValidateCodexSkills,
     ),
+    command('Show Memory', Commands.ShowCodexMemory, 'notebook'),
+    command('Show Run Insights', Commands.ShowCodexRunInsights, 'graph'),
   ]),
   group('skillops.explorer.claude', 'Claude', 'sparkle', [
-    command('Show Run Insights', Commands.ShowClaudeRunInsights, 'graph'),
+    command('Safety Rules…', Commands.ClaudeSafetyRules, 'shield'),
     sessions(
       'skillops.explorer.claude.sessions',
       Commands.NewClaudeSession,
@@ -77,14 +80,17 @@ export const SKILLOPS_MENU: readonly MenuEntry[] = [
       Commands.CreateClaudeSkill,
       Commands.ValidateClaudeSkills,
     ),
+    command('Show Memory', Commands.ShowClaudeMemory, 'notebook'),
+    command('Show Run Insights', Commands.ShowClaudeRunInsights, 'graph'),
   ]),
   group('skillops.explorer.gemini', 'Gemini', 'sparkle', [
-    command('Show Run Insights', Commands.ShowGeminiRunInsights, 'graph'),
+    command('Safety Rules…', Commands.GeminiSafetyRules, 'shield'),
     skills(
       'skillops.explorer.gemini.skills',
       Commands.CreateGeminiSkill,
       Commands.ValidateGeminiSkills,
     ),
+    command('Show Run Insights', Commands.ShowGeminiRunInsights, 'graph'),
   ]),
   command('Copy Skills', Commands.CopySkills, 'files'),
 ];

@@ -8,13 +8,13 @@ The Activity Bar view and the Explorer right-click **SkillOps** submenu show the
 
 ```text
 SkillOps
-├── Codex   → Show Run Insights · Sessions (New, Resume, Fork) · Skills (Create, Validate)
-├── Claude  → Show Run Insights · Sessions (New, Resume, Fork) · Skills (Create, Validate)
-├── Gemini  → Show Run Insights · Skills (Create, Validate)
+├── Codex   → Safety Rules… · Sessions (New, Resume, Fork) · Skills (Create, Validate) · Show Memory · Show Run Insights
+├── Claude  → Safety Rules… · Sessions (New, Resume, Fork) · Skills (Create, Validate) · Show Memory · Show Run Insights
+├── Gemini  → Safety Rules… · Skills (Create, Validate) · Show Run Insights
 └── Copy Skills
 ```
 
-Every entry is also a Command Palette command. The layout matches the IntelliJ plugin's `Tools → SkillOps` menu; Memory and Safety Rules are not yet available in VS Code.
+Every entry is also a Command Palette command. The layout and order match the IntelliJ plugin's `Tools → SkillOps` menu. Agent Settings & Safety is a Command Palette command only, as it is a Find Action entry in IntelliJ.
 
 ## Skill creation
 
@@ -45,6 +45,32 @@ New Session, Resume Session, and Fork Session are available for Codex and Claude
 - Fork Session lists sessions from every project and forks the chosen one into the workspace (`codex fork --cd <workspace>`, `claude --resume <id> --fork-session`).
 
 A Codex rollout's identity and project come from its own first `session_meta`; a fork's copied parent history never changes them. Forks are labelled "Fork of <parent>". Codex subagent sessions (`source.subagent`) are hidden with a warning. Claude sessions are resumed by their transcript file name; when the first recorded session ID differs, the session is labelled "Continued from <id>". Session IDs must be UUIDs before any command reaches a terminal. Prompts injected by the agent (`<turn_aborted>`, `<skill>`, `<codex_internal_context>`, image placeholders, system reminders, task notifications, shell echoes, interruption notices, compact summaries) are never used as titles.
+
+## Agent Memory Explorer
+
+Show Memory is available for Codex and Claude and opens one read-only explorer, pre-filtered to that agent.
+
+- Codex: `MEMORY.md` and `memory_summary.md` at most four levels under `<codexHome>/memories` (v1) and `<codexHome>/memories_v2` (v2). Identical content in both is shown once, labelled `v1 + v2 (identical content)`. A memory whose content names the current project's real path is associated with it as inferred; other Codex memories are global with an unknown project.
+- Claude: Markdown files in `<claudeHome>/projects/<encoded project>/memory/`, plus an `autoMemoryDirectory` set in Claude's user, project, or local settings. The encoded name replaces every character outside `A-Z`, `a-z`, `0-9`, `_`, and `-` with `-`; a git worktree uses its main repository's key. `MEMORY.md` is a memory index; front matter supplies kind and modified date.
+- Filters: text search over name, content, project, and source; agent; project (all, current, other, unknown); scope (all, project, global, unknown).
+- Preview: up to six guidance excerpts grouped by heading, without code fences, link targets, emphasis, or storage metadata; matches for the search come first.
+- Sources are read with no symbolic links (root or file), no escape from the recognized root, regular files only, at most 2 MiB, no NUL bytes, and valid UTF-8. Open Source opens only a discovered memory. Nothing is written.
+
+## Safety Rules and Agent Settings
+
+Safety Rules… is available for Codex, Claude, and Gemini. Rules: No Git Push, No Destructive Git (`git push --force`, `git reset --hard`, `git clean`, `git checkout --`, `git restore`), Custom Restriction (one literal command prefix, at most 240 characters, no shell operators, expansions, or wildcards), and, for Claude at project scope only, Protected Files, Protected Directories, and Sensitive Files. Paths must stay inside the project after resolving symbolic links.
+
+| Agent  | Native entry                                            | Project target                | User target                           |
+| ------ | ------------------------------------------------------- | ----------------------------- | ------------------------------------- |
+| Codex  | `prefix_rule(pattern=[…], decision="forbidden")`        | `.codex/rules/skillops.rules` | `<codexHome>/rules/skillops.rules`    |
+| Claude | `Bash(<prefix>:*)`, `Read/Edit/Write(./path)` in `deny` | `.claude/settings.local.json` | `<claudeHome>/settings.json`          |
+| Gemini | `[[rule]]` with `decision = "deny"`, `priority = 900`   | not supported                 | `<geminiHome>/policies/skillops.toml` |
+
+A review shows the rule, scope, paths or prefixes, coverage, activation, and on request the exact native entries before Apply Rule. Existing entries are not duplicated, and Claude settings keep every other key.
+
+Agent Settings & Safety (Command Palette) lists Codex CLI, Claude Code, and Gemini CLI with availability (found on `PATH`, `--version` with a 3-second timeout, never through a shell), version, configuration categories (MCP, hooks, permissions/policies, instructions), detected restrictions, and native source files. Its actions: Reduce Approval Prompts Safely (read-only `git status|diff|log|show`, or a test, lint, check, build, verify, compile, typecheck, or format-check command of a recognized build tool; push, destructive Git, network tools, `rm`, `sudo`, operators, quoting, and wildcards are refused), Safety Rules… for the selected agent, Change Default Model (`model` in Codex TOML and Claude JSON, `model.name` for Gemini), Revert Last SkillOps Change, Refresh, and Open Source.
+
+Every change is fingerprinted at review and refused if the file changed since, written atomically with a private backup and manifest in the extension's global storage, and rolled back if a later file in the same operation fails. Revert restores the last operation only while every file still has the bytes SkillOps wrote. Symbolic-link configuration files are never managed. Changes apply to new agent sessions.
 
 ## Run Insights
 
