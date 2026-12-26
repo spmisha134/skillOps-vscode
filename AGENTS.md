@@ -49,7 +49,7 @@ SkillOps has one menu, reached two ways: the Activity Bar **SkillOps** view and 
 
 Every menu change, whether an entry comes, goes, moves, or is renamed, also updates:
 
-- `README.md`: the menu tree, the feature section, and the Extension Verification list;
+- `README.md`: the **Find a command** action table, the feature's how-to section, and `media/menus.png` if it no longer matches;
 - `docs/product/PRODUCT_REQUIREMENTS.md`: the Menu section;
 - `docs/architecture/ARCHITECTURE.md`, when the structure changes;
 - `docs/development/RUNBOOK.md`: the clean-profile verification steps;
