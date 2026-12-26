@@ -57,5 +57,5 @@ sessions, and Run Insights from 0.4.0, the two plugins offer the same features.
 
 ## Notes
 
-- The Explorer menu screenshot (`media/skillops-menu.png`) shows an older menu and needs retaking.
+- New screenshots: the SkillOps menu (`media/menus.png`), Resume Session (`media/resume.png`), and Run Insights (`media/run-insights.png`). The README uses them.
 - There was no separate 0.5.0 release; Memory Explorer and Safety Rules ship together in 1.1.0.

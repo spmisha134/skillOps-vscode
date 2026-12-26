@@ -8,7 +8,7 @@ SkillOps brings repository skills, local session history, run metrics, saved mem
 
 SkillOps works locally and does not upload project files, prompts, session logs, credentials, token usage, workspace metadata, or analytics.
 
-![SkillOps Run Insights](media/skillops-analytics-toolbar.png)
+![Codex Run Insights showing token breakdown, efficiency signals, and the metrics table](media/run-insights.png)
 
 What you can do
 ---------------
@@ -69,6 +69,8 @@ Every action lives in one SkillOps menu, reached two ways:
 - **Explorer:** right-click a folder or file and choose **SkillOps**. If you right-click inside a skill, **Skills → Validate Skills** pre-selects it.
 
 Both show the same entries, with **Sessions** and **Skills** as submenus under each agent:
+
+![SkillOps Activity Bar view with Codex, Claude, and Gemini groups, the Sessions and Skills submenus, Show Memory, Show Run Insights, and Copy Skills](media/menus.png)
 
 ```text
 SkillOps
@@ -145,7 +147,9 @@ SkillOps
 → New Session, Resume Session, or Fork Session
 ```
 
-Every launch lets you choose a **model** and an **access** level, and shows the exact command before it runs. The model list comes from Codex's local model cache (`~/.codex/models_cache.json`) or Claude's aliases (`sonnet`, `opus`, `haiku`, `opusplan`); any other model name can be typed, and **No model override** keeps your configured model. Access options range from keeping the session's saved settings, through asking before edits or reviewing requests automatically, to read-only inspection. The options that skip every check are marked dangerous.
+![Resume Codex Session with Model and Access choices, search, and session cards with Resume and Copy ID](media/resume.png)
+
+Every launch lets you choose a **model** and an **access** level, and shows the exact command before it runs. The text under **Access** explains what the selected level allows. The model list comes from Codex's local model cache (`~/.codex/models_cache.json`) or Claude's aliases (`sonnet`, `opus`, `haiku`, `opusplan`); any other model name can be typed, and **No model override** keeps your configured model. Access options range from keeping the session's saved settings, through asking before edits or reviewing requests automatically, to read-only inspection. The options that skip every check are marked dangerous.
 
 **New Session** — use it for a separate task, such as reviewing a module for the first time. It opens a terminal in the workspace straight away, without scanning existing sessions.
 
@@ -154,7 +158,7 @@ codex [access] [--model <model>]
 claude [--model <model>] [access]
 ```
 
-**Resume Session** — use it to pick up a task you already started here. For example, search for `login` to find yesterday's login investigation and continue with the context already in that conversation. It lists the sessions recorded for the current workspace, most recent first. Each entry shows the latest prompt as its task, the skills invoked, the time, the working directory, the short session ID, the model, and — for Codex — total token usage. Search filters by task text, skill name, session ID, or working directory. Resuming opens a terminal in the session's recorded working directory, or the workspace root if that directory no longer exists:
+**Resume Session** — use it to pick up a task you already started here. For example, search for `login` to find yesterday's login investigation and continue with the context already in that conversation. It lists the sessions recorded for the current workspace, most recent first. Each card shows the latest prompt as its task, the short session ID, the model, the time, the skills invoked (or **No skill**), Codex token usage, the working directory, and the exact command, with **Resume** and **Copy ID** buttons. The command updates as you change the model or access. Search filters by task text, skill name, session ID, or working directory. Resuming opens a terminal in the session's recorded working directory, or the workspace root if that directory no longer exists:
 
 ```bash
 codex [access] resume [--model <model>] <session-id>
@@ -189,7 +193,13 @@ SkillOps
 → Show Run Insights
 ```
 
-Run Insights scans recent local sessions for the selected platform (250 by default, `skillops.insights.maxSessionsToScan`) and shows the token categories and structured activity exposed by that platform. Each run has headline cards and a full metrics table that explains every value:
+Run Insights scans recent local sessions for the selected platform (250 by default, `skillops.insights.maxSessionsToScan`) and shows the token categories and structured activity exposed by that platform. Pick a skill (or **No skill**) and a session, then read:
+
+- **Token breakdown** — total, input, output, cached, cache write, reasoning, latest context, and, for Codex, rate-limit use.
+- **Efficiency signals** — output/input ratio, share of cached input, share of reasoning output, and searches.
+- **All metrics** — every value in one table, with a **What it means** column explaining it.
+
+For a Codex or Claude run, **Resume session** continues it in a terminal and **Copy ID** copies its session ID; the exact `resume` command is shown above the cards. The metrics table covers:
 
 - **Session tokens** — cumulative input, output, cached input, cache write, reasoning, and tool tokens.
 - **Latest context** (Codex) or **Latest assistant call** (Claude) — the size of the most recent snapshot, kept separate from the cumulative total, and the context capacity left when the provider reports its window.

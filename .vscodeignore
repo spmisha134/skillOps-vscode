@@ -21,3 +21,5 @@ vitest.config.mts
 **/.DS_Store
 node_modules/**
 !node_modules/.keep
+media/skillops-menu.png
+media/skillops-analytics-toolbar.png
